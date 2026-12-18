@@ -9,6 +9,7 @@ Lekki ekran główny i pomocnik pilota dla wolnych telewizorów z Android TV. Zb
 ## Co robi
 
 - **LiteTV Launcher** (`apps/launcher`): zegar i pogoda (Open-Meteo), dok i siatka aplikacji, dzienne i nocne tapety z polskimi zabytkami, menu źródeł (HDMI) i Wi-Fi, dzwonek powiadomień, menu kafelka pod przytrzymaniem OK (przenieś, zamknij aplikację). Zwalnia pamięć tapety, gdy otwarta jest aplikacja.
+- **Wygaszacz ekranu** (`PhotoDream` w launcherze): zdjęcia zabytków z zegarem, datą i pogodą, zmiana co minutę; dużo lżejszy niż wygaszacz Google.
 - **LiteTV Pilot** (`apps/pilot`, usługa ułatwień dostępu): menu boczne rysowane nad obrazem, więc film gra dalej.
   - Niebieski: wyłącznik czasowy (ustawia wyłącznik samego telewizora; ostrzeżenia na 3 i 1 minutę przed wyłączeniem).
   - Żółty: podgląd kamery na żywo w okienku w rogu (wymaga Protect TV z łatką, zob. niżej).

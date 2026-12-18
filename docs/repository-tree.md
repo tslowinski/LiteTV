@@ -82,6 +82,7 @@ LiteTV/
 │   │   │           └── tslowinski/
 │   │   │               └── litetv/
 │   │   │                   ├── MainActivity.java
+│   │   │                   ├── PhotoDream.java                 # Screensaver / wygaszacz ekranu
 │   │   │                   └── WeatherView.java
 │   │   └── WALLPAPER-CREDITS.md                          # Photo licences / licencje zdjęć
 │   └── pilot/                                            # Remote helper (accessibility service) / pomocnik pilota (usługa ułatwień dostępu)

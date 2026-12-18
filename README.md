@@ -9,6 +9,7 @@ A light home screen and remote-control helper for slow Android TV sets. Built an
 ## What it does
 
 - **LiteTV Launcher** (`apps/launcher`): clock and weather (Open-Meteo), a dock and app grid, day and night wallpapers of Polish landmarks, input (HDMI) and Wi-Fi menus, notification bell, hold-OK tile menu (move, close app). Frees its wallpaper memory while an app is open.
+- **Screensaver** (`PhotoDream` in the launcher): landmark photos with a clock, date and weather, changing every minute; much lighter than the Google screensaver.
 - **LiteTV Pilot** (`apps/pilot`, accessibility service): side menus drawn over the picture, so films keep playing.
   - Blue: sleep timer (sets the TV's own timer; warnings 3 and 1 minute before it turns off).
   - Yellow: live camera preview in a corner window (needs the patched Protect TV app, see below).

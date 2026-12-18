@@ -220,7 +220,10 @@ final class WeatherView extends LinearLayout {
      * True between today's sunset and sunrise, from the last forecast; without one, 18:00-07:00.
      * Used to pick night or day wallpapers.
      */
-    boolean isNight() {
+    boolean isNight() { return isNight(prefs); }
+
+    /** Same, from the "weather" preferences; also used by the screensaver. */
+    static boolean isNight(SharedPreferences prefs) {
         long now = System.currentTimeMillis();
         try {
             JSONObject d = new JSONObject(prefs.getString("json", "")).getJSONObject("daily");
@@ -238,12 +241,17 @@ final class WeatherView extends LinearLayout {
         return h < 7 || h >= 18;
     }
 
-    private static String deg(double t) {
+    static String deg(double t) {
         long r = Math.round(t);
         return (r < 0 ? "−" + (-r) : String.valueOf(r)) + "°";
     }
 
     private Drawable icon(int code, boolean day) {
+        return getContext().getDrawable(iconRes(code, day)).mutate();
+    }
+
+    /** Material Symbols icon for an Open-Meteo weather code. */
+    static int iconRes(int code, boolean day) {
         int res;
         if (code == 0) res = day ? R.drawable.w_sunny : R.drawable.w_clear_night;
         else if (code <= 2) res = day ? R.drawable.w_partly_cloudy_day : R.drawable.w_partly_cloudy_night;
@@ -252,10 +260,10 @@ final class WeatherView extends LinearLayout {
         else if ((code >= 71 && code <= 77) || code == 85 || code == 86) res = R.drawable.w_weather_snowy;
         else if (code >= 95) res = R.drawable.w_thunderstorm;
         else res = R.drawable.w_rainy;
-        return getContext().getDrawable(res).mutate();
+        return res;
     }
 
-    private static String describe(int code) {
+    static String describe(int code) {
         if (code == 0) return "Bezchmurnie";
         if (code == 1) return "Przeważnie pogodnie";
         if (code == 2) return "Częściowe zachmurzenie";

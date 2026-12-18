@@ -49,5 +49,20 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- EN: Light screensaver with the landmark photos, clock and weather. Choose it in
+                 Settings > Screensaver, or: adb shell settings put secure screensaver_components
+                 io.github.tslowinski.litetv/.PhotoDream
+             PL: Lekki wygaszacz ze zdjęciami zabytków, zegarem i pogodą. Wybierz go w Ustawieniach
+                 > Wygaszacz ekranu albo poleceniem adb powyżej. -->
+        <service
+            android:name=".PhotoDream"
+            android:exported="true"
+            android:label="LiteTV: zabytki"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
