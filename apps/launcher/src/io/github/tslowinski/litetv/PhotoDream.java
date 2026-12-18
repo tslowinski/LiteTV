@@ -52,7 +52,7 @@ public class PhotoDream extends DreamService {
     private final Random random = new Random();
     private ImageView front, back;
     private LinearLayout info, current, hours, days;
-    private TextView time, date, now, nowTemp;
+    private TextView time, date, now, nowTemp, alert;
     private ImageView nowIcon;
     private TextView caption;
     private View dim;
@@ -137,6 +137,10 @@ public class PhotoDream extends DreamService {
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
         nlp.topMargin = dp(4);
         current.addView(now, nlp);
+        alert = text(13, 500, RAIN);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-2, -2);
+        alp.topMargin = dp(4);
+        current.addView(alert, alp);
         info.addView(current, new LinearLayout.LayoutParams(-2, -2));
         info.addView(separator(), separatorParams());
         // EN: The hours take what is left of the line; renderHours() fits as many as there is room for.
@@ -292,11 +296,51 @@ public class PhotoDream extends DreamService {
             if (c.has("wind_speed_10m")) s.append("\nWiatr ").append(Math.round(c.getDouble("wind_speed_10m"))).append(" km/h");
             if (c.has("relative_humidity_2m")) s.append("  ·  ").append(c.getInt("relative_humidity_2m")).append("%");
             now.setText(s);
+            String a = rainAlert(w, code, new Date());
+            alert.setText(a);
+            alert.setVisibility(a == null ? View.GONE : View.VISIBLE);
             current.setVisibility(View.VISIBLE);
         } catch (Exception e) { current.setVisibility(View.GONE); }
         hours.setVisibility(renderHours(w) ? View.VISIBLE : View.GONE);
         days.setVisibility(renderDays(w) ? View.VISIBLE : View.GONE);
     }
+
+    private static final int ALERT_HOURS = 6;
+
+    /**
+     * EN: Rain or snow coming within ALERT_HOURS, or the time it stops if it is falling now; null when nothing changes.
+     * PL: Deszcz lub śnieg w ciągu ALERT_HOURS albo godzina, o której przestanie padać; null, gdy nic się nie zmienia.
+     */
+    static String rainAlert(JSONObject w, int nowCode, Date now) {
+        try {
+            JSONObject h = w.getJSONObject("hourly");
+            JSONArray t = h.getJSONArray("time"), code = h.getJSONArray("weather_code");
+            JSONArray rainP = h.optJSONArray("precipitation_probability"), rain = h.optJSONArray("precipitation");
+            String nowKey = new SimpleDateFormat("yyyy-MM-dd'T'HH:00", Locale.US).format(now);
+            int start = -1;
+            for (int i = 0; i < t.length(); i++) if (t.getString(i).compareTo(nowKey) >= 0) { start = i; break; }
+            if (start < 0) return null;
+            int end = Math.min(t.length(), start + ALERT_HOURS + 1);
+            boolean wetNow = wet(nowCode);
+            for (int i = start; i < end; i++) {
+                int c = code.getInt(i), p = rainP == null ? 0 : rainP.optInt(i, 0);
+                boolean wet = wet(c) || p >= 50 || (rain != null && rain.optDouble(i, 0) >= 0.3);
+                String at = t.getString(i).substring(11, 16);
+                if (!wetNow && wet) {
+                    String what = snow(c) ? "Śnieg" : "Deszcz";
+                    String when = i == start ? " w ciągu godziny" : " od " + at;
+                    return what + when + (p > 0 ? "  ·  " + p + "%" : "");
+                }
+                if (wetNow && !wet && i > start) return "Przestanie padać ok. " + at;
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    /** EN: WMO codes 51 and up are drizzle, rain, snow or storms. PL: Kody WMO od 51 to mżawka, deszcz, śnieg lub burze. */
+    private static boolean wet(int code) { return code >= 51 && code < 100; }
+
+    private static boolean snow(int code) { return (code >= 71 && code <= 77) || code == 85 || code == 86; }
 
     /** EN: From the current hour, as many columns as fit in the line. PL: Od bieżącej godziny tyle kolumn, ile się zmieści. */
     private boolean renderHours(JSONObject w) {
