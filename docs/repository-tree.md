@@ -41,18 +41,20 @@ LiteTV/
 │   │   │       │   ├── 15.jpg
 │   │   │       │   ├── 16.jpg
 │   │   │       │   └── 17.jpg
-│   │   │       └── night/
-│   │   │           ├── 01.jpg
-│   │   │           ├── 02.jpg
-│   │   │           ├── 03.jpg
-│   │   │           ├── 04.jpg
-│   │   │           ├── 05.jpg
-│   │   │           ├── 06.jpg
-│   │   │           ├── 07.jpg
-│   │   │           ├── 08.jpg
-│   │   │           ├── 09.jpg
-│   │   │           ├── 10.jpg
-│   │   │           └── 11.jpg
+│   │   │       ├── night/
+│   │   │       │   ├── 01.jpg
+│   │   │       │   ├── 02.jpg
+│   │   │       │   ├── 03.jpg
+│   │   │       │   ├── 04.jpg
+│   │   │       │   ├── 05.jpg
+│   │   │       │   ├── 06.jpg
+│   │   │       │   ├── 07.jpg
+│   │   │       │   ├── 08.jpg
+│   │   │       │   ├── 09.jpg
+│   │   │       │   ├── 10.jpg
+│   │   │       │   └── 11.jpg
+│   │   │       ├── credits.tsv                       # Captions of bundled photos / podpisy zdjęć w aplikacji
+│   │   │       └── online.tsv                        # Photos downloaded on the TV / zdjęcia pobierane na TV
 │   │   ├── build-windows.sh                              # Build script / skrypt budowania
 │   │   ├── FONT-ICON-CREDITS.md                          # Font and icon licences / licencje czcionek i ikon
 │   │   ├── res/
@@ -83,6 +85,7 @@ LiteTV/
 │   │   │               └── litetv/
 │   │   │                   ├── MainActivity.java
 │   │   │                   ├── PhotoDream.java                 # Screensaver / wygaszacz ekranu
+│   │   │                   ├── Wallpapers.java                 # Photo list and download / lista i pobieranie zdjęć
 │   │   │                   └── WeatherView.java
 │   │   └── WALLPAPER-CREDITS.md                          # Photo licences / licencje zdjęć
 │   └── pilot/                                            # Remote helper (accessibility service) / pomocnik pilota (usługa ułatwień dostępu)

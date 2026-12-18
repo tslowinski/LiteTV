@@ -3,7 +3,6 @@ package io.github.tslowinski.litetv;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -23,32 +22,43 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
  * EN: Light screensaver: the launcher's landmark photos (day or night set) change every minute with
- *     a cross-fade, with a small clock, date and current weather in a corner. The text block moves a
- *     little every few minutes so nothing stays in one place on the panel. Two RGB_565 bitmaps at
- *     most (about 8 MB), no animation between changes, so it costs almost no CPU.
+ *     a cross-fade. One line at the bottom: clock, date, current weather and today hour by hour (as
+ *     many hours as fit); the next 7 days, small, across the top. The forecast refreshes itself every
+ *     30 minutes. Text moves a little every few minutes so nothing stays in one place on the panel.
+ *     A small caption names the place and the author; from 23:00 to 6:00 the screen is dimmed.
+ *     At most two RGB_565 bitmaps (about 8 MB) and no animation between changes.
  * PL: Lekki wygaszacz: zdjęcia zabytków z launchera (zestaw dzienny lub nocny) zmieniają się co minutę
- *     z płynnym przejściem, a w rogu jest mały zegar, data i aktualna pogoda. Blok z napisami co kilka
- *     minut lekko się przesuwa, żeby nic nie stało długo w jednym miejscu ekranu. Najwyżej dwie
- *     bitmapy RGB_565 (około 8 MB) i brak animacji między zmianami, więc prawie nie zużywa procesora.
+ *     z płynnym przejściem. Jedna linia na dole: zegar, data, aktualna pogoda i dziś godzina po godzinie
+ *     (tyle godzin, ile się zmieści); kolejne 7 dni, małe, u góry. Prognoza odświeża się sama co 30
+ *     minut. Napisy co kilka minut lekko się przesuwają, żeby nic nie stało długo w jednym miejscu.
+ *     Mały podpis podaje miejsce i autora; od 23:00 do 6:00 ekran jest przyciemniony.
+ *     Najwyżej dwie bitmapy RGB_565 (około 8 MB) i brak animacji między zmianami.
  */
 public class PhotoDream extends DreamService {
     private static final long PHOTO_MS = 60_000;
     private static final long SHIFT_MS = 5 * 60_000;
+    private static final long FORECAST_MS = 30 * 60_000;
     private static final int FADE_MS = 1500;
+    private static final int RAIN = 0xFF90CAF9;
+    private static final int DIM = 0xB3FFFFFF;
+    private static final int HOUR_DP = 54;   // one hour column
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Random random = new Random();
     private ImageView front, back;
-    private LinearLayout info;
-    private TextView time, date, temp;
-    private ImageView icon;
+    private LinearLayout info, current, hours, days;
+    private TextView time, date, now, nowTemp;
+    private ImageView nowIcon;
+    private TextView caption;
+    private View dim;
     private final List<String> queue = new ArrayList<>();
     private String set;
-    private volatile boolean running;
+    private volatile boolean running, fetching;
 
     private final Runnable nextPhoto = this::nextPhoto;
     private final Runnable tick = this::tick;
@@ -61,6 +71,7 @@ public class PhotoDream extends DreamService {
         setFullscreen(true);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
+
         // EN: Both photos live in their own layer, so swapping them never covers the text.
         // PL: Oba zdjęcia są w osobnej warstwie, więc ich zamiana nigdy nie zasłania napisów.
         FrameLayout photos = new FrameLayout(this);
@@ -69,37 +80,91 @@ public class PhotoDream extends DreamService {
         photos.addView(back, new FrameLayout.LayoutParams(-1, -1));
         photos.addView(front, new FrameLayout.LayoutParams(-1, -1));
         root.addView(photos, new FrameLayout.LayoutParams(-1, -1));
+        // EN: Extra darkness over the photo late at night, so the TV glows less in a dark room.
+        // PL: Dodatkowe przyciemnienie zdjęcia późną nocą, żeby telewizor mniej świecił w ciemnym pokoju.
+        dim = new View(this);
+        dim.setBackgroundColor(0xFF000000);
+        dim.setAlpha(0f);
+        root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
 
-        // EN: Soft dark corner behind the text so it reads on bright photos.
-        // PL: Delikatnie przyciemniony róg pod napisami, żeby były czytelne na jasnych zdjęciach.
+        // EN: Dark fade at the bottom so the forecast reads on bright photos.
+        // PL: Ciemne przejście na dole, żeby prognoza była czytelna na jasnych zdjęciach.
         View shade = new View(this);
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BL_TR,
-                new int[]{0x99000000, 0x00000000, 0x00000000}));
-        root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{0xE6000000, 0xB3000000, 0x00000000}));
+        root.addView(shade, new FrameLayout.LayoutParams(-1, dp(300), Gravity.BOTTOM));
 
+        // EN: Soft fade at the top for the 7-day row.
+        // PL: Delikatne przejście u góry pod wiersz 7 dni.
+        View topShade = new View(this);
+        topShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xB3000000, 0x00000000}));
+        root.addView(topShade, new FrameLayout.LayoutParams(-1, dp(150), Gravity.TOP));
+
+        // EN: One line at the bottom: clock and date, current weather, then today hour by hour.
+        // PL: Jedna linia na dole: zegar i data, aktualna pogoda, potem dziś godzina po godzinie.
         info = new LinearLayout(this);
-        info.setOrientation(LinearLayout.VERTICAL);
-        time = text(64, 200);
-        date = text(16, 400);
-        date.setAlpha(0.85f);
-        LinearLayout weather = new LinearLayout(this);
-        weather.setGravity(Gravity.CENTER_VERTICAL);
-        icon = new ImageView(this);
-        icon.setImageTintList(ColorStateList.valueOf(0xFFFFFFFF));
-        weather.addView(icon, new LinearLayout.LayoutParams(dp(26), dp(26)));
-        temp = text(18, 400);
+        info.setOrientation(LinearLayout.HORIZONTAL);
+        info.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout clock = new LinearLayout(this);
+        clock.setOrientation(LinearLayout.VERTICAL);
+        time = text(56, 200, 0xFFFFFFFF);
+        date = text(15, 400, 0xD9FFFFFF);
+        // EN: Explicit wrap_content: the default in a vertical LinearLayout is match_parent, which
+        //     keeps the old width when the text changes and cuts the clock off.
+        // PL: Jawne wrap_content: domyślne w pionowym LinearLayout jest match_parent, które zostawia
+        //     starą szerokość po zmianie tekstu i ucina zegar.
+        clock.addView(time, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
+        dlp.topMargin = dp(4);
+        clock.addView(date, dlp);
+        info.addView(clock, new LinearLayout.LayoutParams(-2, -2));
+        info.addView(separator(), separatorParams());
+        current = new LinearLayout(this);
+        current.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        nowIcon = icon(34);
+        top.addView(nowIcon);
+        nowTemp = text(34, 300, 0xFFFFFFFF);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
-        tp.leftMargin = dp(8);
-        weather.addView(temp, tp);
-        info.addView(time);
-        info.addView(date);
-        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-2, -2);
-        wp.topMargin = dp(6);
-        info.addView(weather, wp);
-        FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.BOTTOM);
-        ip.leftMargin = dp(56);
-        ip.bottomMargin = dp(48);
+        tp.leftMargin = dp(10);
+        top.addView(nowTemp, tp);
+        current.addView(top, new LinearLayout.LayoutParams(-2, -2));
+        now = text(13, 400, 0xD9FFFFFF);
+        now.setSingleLine(false);
+        now.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
+        nlp.topMargin = dp(4);
+        current.addView(now, nlp);
+        info.addView(current, new LinearLayout.LayoutParams(-2, -2));
+        info.addView(separator(), separatorParams());
+        // EN: The hours take what is left of the line; renderHours() fits as many as there is room for.
+        // PL: Godziny zajmują resztę linii; renderHours() mieści tyle, ile się zmieści.
+        hours = new LinearLayout(this);
+        info.addView(hours, new LinearLayout.LayoutParams(0, -2, 1f));
+        FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        ip.leftMargin = dp(48);
+        ip.rightMargin = dp(32);
+        ip.bottomMargin = dp(36);
         root.addView(info, ip);
+
+        // EN: The next 7 days, small and general, across the top of the screen.
+        // PL: Kolejne 7 dni, małe i ogólne, na całą szerokość u góry ekranu.
+        days = new LinearLayout(this);
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        bp.leftMargin = dp(40);
+        bp.rightMargin = dp(40);
+        bp.topMargin = dp(20);
+        root.addView(days, bp);
+
+        // EN: Where the photo was taken and who took it, small, under the 7-day row on the right.
+        // PL: Gdzie zrobiono zdjęcie i kto je zrobił, małym drukiem, pod wierszem 7 dni po prawej.
+        caption = text(11, 400, 0x99FFFFFF);
+        FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        cp.rightMargin = dp(48);
+        cp.topMargin = dp(56);
+        root.addView(caption, cp);
         setContentView(root);
     }
 
@@ -109,6 +174,7 @@ public class PhotoDream extends DreamService {
         running = true;
         tick();
         nextPhoto();
+        Wallpapers.sync(this);   // the TV is idle now: a good time to fetch missing photos
         main.postDelayed(shift, SHIFT_MS);
     }
 
@@ -128,29 +194,29 @@ public class PhotoDream extends DreamService {
         super.onDetachedFromWindow();
     }
 
+    // ---------------------------------------------------------------- photos
+
     private void nextPhoto() {
-        SharedPreferences prefs = getSharedPreferences("weather", MODE_PRIVATE);
-        String want = WeatherView.isNight(prefs) ? "night" : "day";
+        String want = WeatherView.isNight(prefs()) ? "night" : "day";
         if (!want.equals(set) || queue.isEmpty()) {
             set = want;
             queue.clear();
-            try {
-                String[] names = getAssets().list("wallpapers/" + set);
-                if (names != null) Collections.addAll(queue, names);
-            } catch (java.io.IOException ignored) { }
+            Collections.addAll(queue, Wallpapers.list(this, set));
             Collections.shuffle(queue, random);
         }
         if (queue.isEmpty()) return;
-        String name = "wallpapers/" + set + "/" + queue.remove(0);
+        String name = queue.remove(0);
         new Thread(() -> {
-            Bitmap bm = null;
-            try (java.io.InputStream in = getAssets().open(name)) {
-                BitmapFactory.Options o = new BitmapFactory.Options();
-                o.inPreferredConfig = Bitmap.Config.RGB_565;
-                bm = BitmapFactory.decodeStream(in, null, o);
-            } catch (java.io.IOException ignored) { }
-            final Bitmap b = bm;
-            main.post(() -> { if (running && b != null) show(b); });
+            final Bitmap b = Wallpapers.decode(this, name);
+            final String text = Wallpapers.caption(this, name);
+            main.post(() -> {
+                if (!running || b == null) return;
+                show(b);
+                caption.animate().alpha(0f).setDuration(FADE_MS / 2).withEndAction(() -> {
+                    caption.setText(text);
+                    caption.animate().alpha(1f).setDuration(FADE_MS / 2).start();
+                }).start();
+            });
         }, "dream-photo").start();
         main.postDelayed(nextPhoto, PHOTO_MS);
     }
@@ -166,35 +232,181 @@ public class PhotoDream extends DreamService {
         front.animate().alpha(1f).setDuration(FADE_MS).withEndAction(() -> back.setImageDrawable(null)).start();
     }
 
+    // ---------------------------------------------------------------- clock and weather
+
     private void tick() {
-        Date now = new Date();
-        time.setText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(now));
-        date.setText(new SimpleDateFormat("EEEE, d MMMM", new Locale("pl", "PL")).format(now));
-        showWeather();
+        Date d = new Date();
+        time.setText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(d));
+        date.setText(new SimpleDateFormat("EEEE, d MMMM", PL).format(d));
+        renderWeather();
+        refreshIfStale();
+        nightDim(d);
         long ms = System.currentTimeMillis();
         main.postDelayed(tick, 60_000 - ms % 60_000 + 50);   // just after the next full minute
     }
 
-    private void showWeather() {
-        try {
-            JSONObject cur = new JSONObject(getSharedPreferences("weather", MODE_PRIVATE).getString("json", ""))
-                    .getJSONObject("current");
-            int code = cur.getInt("weather_code");
-            boolean day = cur.optInt("is_day", 1) == 1;
-            icon.setImageResource(WeatherView.iconRes(code, day));
-            temp.setText(WeatherView.deg(cur.getDouble("temperature_2m")) + "  " + WeatherView.describe(code));
-            ((View) icon.getParent()).setVisibility(View.VISIBLE);
-        } catch (Exception e) {
-            ((View) icon.getParent()).setVisibility(View.GONE);   // no forecast yet
-        }
+    /**
+     * EN: From 23:00 to 6:00 the screen goes to low brightness and the photo gets darker.
+     * PL: Od 23:00 do 6:00 ekran przechodzi na niską jasność, a zdjęcie jest ciemniejsze.
+     */
+    private void nightDim(Date d) {
+        int h = Integer.parseInt(new SimpleDateFormat("H", Locale.US).format(d));
+        boolean late = h >= 23 || h < 6;
+        setScreenBright(!late);
+        float a = late ? 0.45f : 0f;
+        if (dim.getAlpha() != a) dim.animate().alpha(a).setDuration(3000).start();
     }
 
-    /** EN: Move the text block by up to 40 dp. PL: Przesuwa blok z napisami o najwyżej 40 dp. */
+    /** EN: The home screen is not resumed while dreaming, so fetch here. PL: Ekran główny śpi, więc pobieramy tu. */
+    private void refreshIfStale() {
+        SharedPreferences p = prefs();
+        String lat = p.getString("lat", null), lon = p.getString("lon", null);
+        boolean old = !p.getString("json", "").contains("\"hourly\"");   // saved before hourly data existed
+        if (fetching || lat == null || (!old && System.currentTimeMillis() - p.getLong("at", 0) < FORECAST_MS)) return;
+        fetching = true;
+        new Thread(() -> {
+            try {
+                JSONObject w = WeatherView.fetchForecast(lat, lon);
+                p.edit().putString("json", w.toString()).putLong("at", System.currentTimeMillis()).apply();
+                main.post(() -> { if (running) renderWeather(); });
+            } catch (Exception ignored) {
+            } finally {
+                fetching = false;
+            }
+        }, "dream-weather").start();
+    }
+
+    private static final Locale PL = new Locale("pl", "PL");
+
+    private void renderWeather() {
+        JSONObject w;
+        try { w = new JSONObject(prefs().getString("json", "")); }
+        catch (Exception e) { days.setVisibility(View.GONE); hours.setVisibility(View.GONE); current.setVisibility(View.GONE); return; }
+        try {
+            JSONObject c = w.getJSONObject("current");
+            int code = c.getInt("weather_code");
+            nowIcon.setImageResource(WeatherView.iconRes(code, c.optInt("is_day", 1) == 1));
+            nowTemp.setText(WeatherView.deg(c.getDouble("temperature_2m")));
+            StringBuilder s = new StringBuilder(WeatherView.describe(code));
+            if (c.has("apparent_temperature")) s.append("\nOdczuwalna ").append(WeatherView.deg(c.getDouble("apparent_temperature")));
+            if (c.has("wind_speed_10m")) s.append("\nWiatr ").append(Math.round(c.getDouble("wind_speed_10m"))).append(" km/h");
+            if (c.has("relative_humidity_2m")) s.append("  ·  ").append(c.getInt("relative_humidity_2m")).append("%");
+            now.setText(s);
+            current.setVisibility(View.VISIBLE);
+        } catch (Exception e) { current.setVisibility(View.GONE); }
+        hours.setVisibility(renderHours(w) ? View.VISIBLE : View.GONE);
+        days.setVisibility(renderDays(w) ? View.VISIBLE : View.GONE);
+    }
+
+    /** EN: From the current hour, as many columns as fit in the line. PL: Od bieżącej godziny tyle kolumn, ile się zmieści. */
+    private boolean renderHours(JSONObject w) {
+        hours.removeAllViews();
+        try {
+            JSONObject h = w.getJSONObject("hourly");
+            JSONArray t = h.getJSONArray("time"), temp = h.getJSONArray("temperature_2m"), code = h.getJSONArray("weather_code");
+            JSONArray rainP = h.optJSONArray("precipitation_probability"), wind = h.optJSONArray("wind_speed_10m");
+            JSONArray isDay = h.optJSONArray("is_day");
+            String nowKey = new SimpleDateFormat("yyyy-MM-dd'T'HH:00", Locale.US).format(new Date());
+            int start = -1;
+            for (int i = 0; i < t.length(); i++) if (t.getString(i).compareTo(nowKey) >= 0) { start = i; break; }
+            if (start < 0) return false;
+            int width = hours.getWidth();
+            if (width == 0) { hours.post(this::renderWeather); return true; }   // not measured yet
+            int end = Math.min(t.length(), start + Math.max(1, width / dp(HOUR_DP)));
+            for (int i = start; i < end; i++) {
+                LinearLayout col = column();
+                col.addView(text(11, 500, DIM, t.getString(i).substring(11, 16)));
+                ImageView ic = icon(22);
+                ic.setImageResource(WeatherView.iconRes(code.getInt(i), isDay == null || isDay.optInt(i, 1) == 1));
+                col.addView(ic);
+                col.addView(text(15, 500, 0xFFFFFFFF, WeatherView.deg(temp.getDouble(i))));
+                int p = rainP == null ? 0 : rainP.optInt(i, 0);
+                col.addView(text(11, 500, p > 0 ? RAIN : 0x66FFFFFF, p + "%"));
+                col.addView(text(11, 400, DIM, wind == null ? "" : Math.round(wind.optDouble(i, 0)) + " km/h"));
+                hours.addView(col, new LinearLayout.LayoutParams(dp(HOUR_DP), -2));
+            }
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    private boolean renderDays(JSONObject w) {
+        days.removeAllViews();
+        try {
+            JSONObject d = w.getJSONObject("daily");
+            JSONArray t = d.getJSONArray("time"), code = d.getJSONArray("weather_code");
+            JSONArray max = d.getJSONArray("temperature_2m_max"), min = d.getJSONArray("temperature_2m_min");
+            JSONArray rainP = d.optJSONArray("precipitation_probability_max");
+            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            SimpleDateFormat out = new SimpleDateFormat("EEEE", PL);
+            String today = in.format(new Date());
+            for (int i = 0; i < Math.min(7, t.length()); i++) {
+                LinearLayout col = column();
+                String name = t.getString(i).equals(today) ? "Dziś" : out.format(in.parse(t.getString(i)));
+                // EN: One short line per day: name, icon, max / min, rain chance if any.
+                // PL: Jedna krótka linia na dzień: nazwa, ikona, max / min, szansa deszczu, jeśli jest.
+                LinearLayout row = new LinearLayout(this);
+                row.setGravity(Gravity.CENTER);
+                String label = name.equals("Dziś") ? name
+                        : name.substring(0, 1).toUpperCase(PL) + name.substring(1, Math.min(3, name.length())) + ".";
+                row.addView(text(12, 600, 0xE6FFFFFF, label));
+                ImageView ic = icon(18);
+                ((LinearLayout.LayoutParams) ic.getLayoutParams()).setMargins(dp(6), 0, dp(6), 0);
+                ic.setImageResource(WeatherView.iconRes(code.getInt(i), true));
+                row.addView(ic);
+                row.addView(text(12, 500, 0xFFFFFFFF,
+                        WeatherView.deg(max.getDouble(i)) + " / " + WeatherView.deg(min.getDouble(i))));
+                int p = rainP == null ? 0 : rainP.optInt(i, 0);
+                if (p >= 20) {
+                    TextView r = text(11, 500, RAIN, p + "%");
+                    r.setPadding(dp(6), 0, 0, 0);
+                    row.addView(r);
+                }
+                days.addView(row, new LinearLayout.LayoutParams(0, -2, 1f));
+            }
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    /** EN: One hour or day; every line centred. PL: Jedna godzina lub dzień; każda linia wyśrodkowana. */
+    private LinearLayout column() {
+        LinearLayout col = new LinearLayout(this) {
+            @Override public void addView(View child) {
+                if (child instanceof TextView) ((TextView) child).setGravity(Gravity.CENTER_HORIZONTAL);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        child instanceof TextView ? -1 : child.getLayoutParams().width,
+                        child instanceof TextView ? -2 : child.getLayoutParams().height);
+                lp.gravity = Gravity.CENTER_HORIZONTAL;
+                lp.topMargin = dp(3);
+                super.addView(child, lp);
+            }
+        };
+        col.setOrientation(LinearLayout.VERTICAL);
+        return col;
+    }
+
+    /** EN: Move the text by up to 30 dp. PL: Przesuwa napisy o najwyżej 30 dp. */
     private void shift() {
-        info.animate().translationX(random.nextInt(dp(40))).translationY(-random.nextInt(dp(40)))
-                .setDuration(2000).start();
+        float x = random.nextInt(dp(30)), y = -random.nextInt(dp(16));
+        info.animate().translationX(x).translationY(y).setDuration(2000).start();
+        days.animate().translationX(x / 2 - dp(8)).translationY(-y / 2).setDuration(2000).start();
+        caption.animate().translationX(-x / 2).translationY(-y / 2).setDuration(2000).start();
         main.postDelayed(shift, SHIFT_MS);
     }
+
+    private View separator() {
+        View v = new View(this);
+        v.setBackgroundColor(0x40FFFFFF);
+        return v;
+    }
+
+    private LinearLayout.LayoutParams separatorParams() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(1), dp(80));
+        p.leftMargin = dp(22);
+        p.rightMargin = dp(18);
+        return p;
+    }
+
+    private SharedPreferences prefs() { return getSharedPreferences("weather", MODE_PRIVATE); }
 
     private ImageView photoView() {
         ImageView v = new ImageView(this);
@@ -202,15 +414,32 @@ public class PhotoDream extends DreamService {
         return v;
     }
 
-    private TextView text(float sp, int weight) {
+    private ImageView icon(int sizeDp) {
+        ImageView v = new ImageView(this);
+        v.setImageTintList(ColorStateList.valueOf(0xFFFFFFFF));
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
+        return v;
+    }
+
+    private final java.util.Map<Integer, Typeface> fonts = new java.util.HashMap<>();
+
+    private TextView text(float sp, int weight, int color) { return text(sp, weight, color, null); }
+
+    private TextView text(float sp, int weight, int color, String value) {
         TextView t = new TextView(this);
-        t.setTextColor(0xFFFFFFFF);
+        t.setTextColor(color);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        Typeface f = new Typeface.Builder(getAssets(), "fonts/Roboto.ttf")
-                .setFontVariationSettings("'wght' " + weight).setWeight(weight).build();
+        Typeface f = fonts.get(weight);
+        if (f == null) {
+            f = new Typeface.Builder(getAssets(), "fonts/Roboto.ttf")
+                    .setFontVariationSettings("'wght' " + weight).setWeight(weight).build();
+            if (f != null) fonts.put(weight, f);
+        }
         if (f != null) t.setTypeface(f);
-        t.setShadowLayer(dp(8), 0, dp(1), 0xB3000000);
+        t.setShadowLayer(dp(6), 0, dp(1), 0xB3000000);
         t.setIncludeFontPadding(false);
+        t.setSingleLine(true);
+        if (value != null) t.setText(value);
         return t;
     }
 
