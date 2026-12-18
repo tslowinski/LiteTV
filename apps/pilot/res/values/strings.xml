@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LiteTV Pilot</string>
+    <string name="service_name">LiteTV Pilot: przyciski pilota i menu boczne</string>
+    <string name="service_desc">Kolorowe przyciski pilota otwierają menu boczne (uśpienie, podgląd kamery, ostatnie aplikacje, powiadomienia), a przytrzymanie Home listę ostatnich aplikacji. Usługa klika wybrane opcje w ustawieniach TCL (wyłącznik czasowy, wymuszenie zatrzymania aplikacji) i zamyka aplikację po powrocie do ekranu głównego. Dostęp do sieci tylko w sieci lokalnej: odbiera powiadomienia z urządzeń domowych (port 8765, wymagany token).</string>
+</resources>

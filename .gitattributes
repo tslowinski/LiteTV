@@ -1,0 +1,6 @@
+# EN: Keep LF line endings in the repository (shell scripts break with CRLF).
+# PL: Utrzymujemy końce linii LF (skrypty powłoki nie działają z CRLF).
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.ttf binary

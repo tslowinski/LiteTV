@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.tslowinski.litetv.pilot" android:versionCode="1" android:versionName="1.0">
+    <!-- No storage. Usage stats (granted with adb appops) lists recently used apps;
+         KILL_BACKGROUND_PROCESSES lets the panel close apps that are in the background. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+    <!-- INTERNET: receive notifications from home devices on the LAN (port 8765, token required). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <queries><intent><action android:name="android.intent.action.MAIN" /></intent>
+        <package android:name="io.github.jezdd.protecttv" /></queries>
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <application android:label="@string/app_name" android:allowBackup="false">
+        <service android:name=".SleepKeyService" android:exported="true"
+            android:label="@string/service_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/service" />
+        </service>
+        <!-- Exported only to holders of DUMP (adb shell / system), for testing. -->
+        <activity android:name=".PanelActivity" android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:theme="@style/Panel" android:excludeFromRecents="true"
+            android:taskAffinity="io.github.tslowinski.litetv.pilot.panel" android:launchMode="singleTask"
+            android:noHistory="true" />
+        <!-- Exported only to holders of DUMP (adb shell / system), so it can be opened for testing;
+             ordinary apps cannot start it. -->
+        <activity android:name=".TasksActivity" android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:theme="@style/Panel" android:excludeFromRecents="true"
+            android:taskAffinity="io.github.tslowinski.litetv.pilot.tasks" android:launchMode="singleTask"
+            android:noHistory="true" />
+        <!-- Exported so the home screen can ask for a force stop; StopActivity accepts only
+             io.github.tslowinski.litetv (checked with getCallingPackage). -->
+        <activity android:name=".StopActivity" android:exported="true"
+            android:theme="@style/Panel" android:excludeFromRecents="true" />
+        <!-- Opened by the home screen's bell. Shows the history on screen only; returns nothing. -->
+        <activity android:name=".NotificationsActivity" android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:excludeFromRecents="true"
+            android:taskAffinity="io.github.tslowinski.litetv.pilot.notify" android:launchMode="singleTask" />
+        <!-- History for io.github.tslowinski.litetv only (uid checked in code); token for adb shell only. -->
+        <provider android:name=".NotifyProvider" android:authorities="io.github.tslowinski.litetv.pilot.notify"
+            android:exported="true" />
+    </application>
+</manifest>

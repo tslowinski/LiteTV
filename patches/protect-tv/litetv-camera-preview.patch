@@ -1,0 +1,543 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index d6924a2..d6acd5c 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -3,6 +3,10 @@
+ 
+     <uses-permission android:name="android.permission.INTERNET" />
+     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
++    <!-- Camera preview window over other apps (granted with adb appops on the TV). -->
++    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
++    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
++    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+ 
+     <uses-feature android:name="android.software.leanback" android:required="false" />
+     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+@@ -28,5 +32,17 @@
+                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+             </intent-filter>
+         </activity>
++        <!-- Camera list / start / stop for the LiteTV Pilot camera menu; caller uid checked in code. -->
++        <provider
++            android:name=".PipControlProvider"
++            android:authorities="io.github.jezdd.protecttv.pip"
++            android:exported="true" />
++        <service
++            android:name=".PipService"
++            android:exported="false"
++            android:foregroundServiceType="specialUse">
++            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
++                android:value="Camera preview window over other apps" />
++        </service>
+     </application>
+ </manifest>
+diff --git a/app/src/main/java/io/github/jezdd/protecttv/DashboardScreen.kt b/app/src/main/java/io/github/jezdd/protecttv/DashboardScreen.kt
+index eaa66c4..84ab4a0 100644
+--- a/app/src/main/java/io/github/jezdd/protecttv/DashboardScreen.kt
++++ b/app/src/main/java/io/github/jezdd/protecttv/DashboardScreen.kt
+@@ -54,6 +54,11 @@ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.focus.FocusRequester
+ import androidx.compose.ui.focus.focusRequester
+ import androidx.compose.ui.focus.onFocusChanged
++import androidx.compose.ui.input.key.Key
++import androidx.compose.ui.input.key.KeyEventType
++import androidx.compose.ui.input.key.key
++import androidx.compose.ui.input.key.onPreviewKeyEvent
++import androidx.compose.ui.input.key.type
+ import androidx.compose.ui.graphics.Brush
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.ImageBitmap
+@@ -79,6 +84,10 @@ fun DashboardScreen(settings: AppSettings, onOpenSettings: () -> Unit) {
+     var reloadKey by remember { mutableIntStateOf(0) }
+     var fullScreenIndex by remember { mutableStateOf<Int?>(null) }
+     var lastFocused by remember { mutableIntStateOf(0) }
++    // Local change: full-screen grid. The header (status, Refresh, Settings) is hidden until
++    // Up is pressed on the top row; moving back into the grid hides it again.
++    var headerShown by remember { mutableStateOf(false) }
++    val headerFocus = remember { FocusRequester() }
+     val gridState = rememberLazyGridState()
+     var consoleInfo by remember(api) { mutableStateOf<ConsoleInfo?>(null) }
+     val serverName = consoleInfo?.name
+@@ -162,13 +171,21 @@ fun DashboardScreen(settings: AppSettings, onOpenSettings: () -> Unit) {
+         }
+     }
+ 
++    val gridMode = !loading && error == null && cameras.isNotEmpty() && cameras.size <= 4
++    val showHeader = !gridMode || headerShown
++    LaunchedEffect(headerShown) { if (headerShown) { delay(50); runCatching { headerFocus.requestFocus() } } }
+     Column(
+         modifier = Modifier
+             .fillMaxSize()
+-            .background(TvColors.Background)
+-            .padding(horizontal = 40.dp, vertical = 28.dp),
++            .background(if (gridMode && !headerShown) Color.Black else TvColors.Background)
++            .onPreviewKeyEvent { e ->
++                if (gridMode && !headerShown && e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp && lastFocused < 2) {
++                    headerShown = true; true
++                } else false
++            }
++            .padding(if (showHeader) PaddingValues(horizontal = 40.dp, vertical = 28.dp) else PaddingValues(0.dp)),
+     ) {
+-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
++        if (showHeader) Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+             Column(Modifier.weight(1f)) {
+                 Row {
+                     Text(
+@@ -229,11 +246,11 @@ fun DashboardScreen(settings: AppSettings, onOpenSettings: () -> Unit) {
+             Spacer(Modifier.width(24.dp))
+             Clock()
+             Spacer(Modifier.width(28.dp))
+-            TvButton("Refresh", onClick = { reloadKey++ })
++            TvButton("Refresh", onClick = { reloadKey++ }, focusRequester = headerFocus)
+             Spacer(Modifier.width(12.dp))
+             TvButton("Settings", onClick = onOpenSettings)
+         }
+-        Spacer(Modifier.height(20.dp))
++        if (showHeader) Spacer(Modifier.height(20.dp))
+ 
+         when {
+             loading -> CenterMessage {
+@@ -272,8 +289,8 @@ fun DashboardScreen(settings: AppSettings, onOpenSettings: () -> Unit) {
+                 }
+                 BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                 // Size tiles so every row fits on screen (up to 3 rows; more than that scrolls).
+-                val spacing = 16.dp
+-                val pad = 8.dp
++                val spacing = if (showHeader) 16.dp else 4.dp
++                val pad = if (showHeader) 8.dp else 0.dp
+                 val rows = ((cameras.size + columns - 1) / columns).coerceIn(1, 3)
+                 val tileHeight = (maxHeight - pad * 2 - spacing * (rows - 1)) / rows
+                 val gridWidth = minOf(
+@@ -298,7 +315,8 @@ fun DashboardScreen(settings: AppSettings, onOpenSettings: () -> Unit) {
+                             snapshotSeconds = settings.snapshotSeconds,
+                             useRtsps = settings.useRtsps,
+                             focusRequester = requesters[i],
+-                            onFocused = { lastFocused = i },
++                            onFocused = { lastFocused = i; headerShown = false },
++                            edgeToEdge = !showHeader,
+                             onClick = { fullScreenIndex = i },
+                         )
+                     }
+@@ -347,11 +365,12 @@ private fun CameraTile(
+     focusRequester: FocusRequester,
+     onFocused: () -> Unit,
+     onClick: () -> Unit,
++    edgeToEdge: Boolean = false,
+ ) {
+     val interaction = remember { MutableInteractionSource() }
+     val focused by interaction.collectIsFocusedAsState()
+-    val scale by animateFloatAsState(if (focused) 1.04f else 1f, label = "tileScale")
+-    val shape = RoundedCornerShape(12.dp)
++    val scale by animateFloatAsState(if (focused && !edgeToEdge) 1.04f else 1f, label = "tileScale")
++    val shape = RoundedCornerShape(if (edgeToEdge) 0.dp else 12.dp)
+ 
+     Box(
+         modifier = Modifier
+diff --git a/app/src/main/java/io/github/jezdd/protecttv/PipControlProvider.kt b/app/src/main/java/io/github/jezdd/protecttv/PipControlProvider.kt
+new file mode 100644
+index 0000000..f22f827
+--- /dev/null
++++ b/app/src/main/java/io/github/jezdd/protecttv/PipControlProvider.kt
+@@ -0,0 +1,111 @@
++package io.github.jezdd.protecttv
++
++import android.content.ContentProvider
++import android.content.ContentValues
++import android.database.Cursor
++import android.net.Uri
++import android.os.Binder
++import android.os.Bundle
++import android.provider.Settings
++import kotlinx.coroutines.runBlocking
++import kotlinx.coroutines.withTimeout
++
++/**
++ * Lets LiteTV Pilot (io.github.tslowinski.litetv.pilot) draw the camera-preview panel itself, as an overlay that does not
++ * pause the movie underneath, while the API key and streams stay inside this app.
++ *
++ * call("cameras") -> ids, names, active (or "error" with a message for the panel)
++ * call("start", cameraId) / call("stop") / call("state") -> active, large, bottom (no network)
++ * call("layout", "size" | "corner") -> switches the preview window size or corner
++ *
++ * Only LiteTV Pilot may call it (uid checked); camera names and ids are all it returns.
++ */
++class PipControlProvider : ContentProvider() {
++    private class Cam(val name: String, val url: String?)
++    private val cache = LinkedHashMap<String, Cam>()   // camera order kept for the menu
++    @Volatile private var refreshing = false
++
++    override fun onCreate() = true
++
++    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
++        val ctx = context ?: return null
++        val pkgs = ctx.packageManager.getPackagesForUid(Binder.getCallingUid()) ?: emptyArray()
++        if (CALLER !in pkgs) throw SecurityException("not allowed")
++        val id = Binder.clearCallingIdentity()
++        try {
++            return when (method) {
++                "cameras" -> cachedOrFetch()
++                "start" -> {
++                    val camId = arg ?: return null
++                    val cam = synchronized(cache) { cache[camId] } ?: run { cameras(); synchronized(cache) { cache[camId] } }
++                        ?: return Bundle().apply { putString("error", "Nie znaleziono kamery") }
++                    PipService.start(ctx, camId, cam.name, cam.url)
++                    Bundle()
++                }
++                "stop" -> { PipService.stop(ctx); Bundle() }
++                "state" -> state(ctx)
++                // arg "size" switches small/large, "corner" switches top/bottom; returns the new state.
++                "layout" -> {
++                    var large = PipService.isLarge(ctx); var bottom = PipService.isBottom(ctx)
++                    if (arg == "size") large = !large
++                    if (arg == "corner") bottom = !bottom
++                    PipService.setLayout(ctx, large, bottom)
++                    Bundle().apply { putString("active", PipService.activeCameraId); putBoolean("large", large); putBoolean("bottom", bottom) }
++                }
++                else -> null
++            }
++        } finally {
++            Binder.restoreCallingIdentity(id)
++        }
++    }
++
++    /** Remembered list at once (menu opens without waiting), refreshed in the background; else fetch. */
++    private fun cachedOrFetch(): Bundle {
++        val list = synchronized(cache) { cache.entries.map { it.key to it.value.name } }
++        if (list.isEmpty() || !Settings.canDrawOverlays(context!!)) return cameras()
++        if (!refreshing) {
++            refreshing = true
++            Thread({ try { cameras() } finally { refreshing = false } }, "pip-refresh").start()
++        }
++        return Bundle().apply {
++            putStringArray("ids", list.map { it.first }.toTypedArray())
++            putStringArray("names", list.map { it.second }.toTypedArray())
++            putString("active", PipService.activeCameraId)
++            putBoolean("large", PipService.isLarge(context!!)); putBoolean("bottom", PipService.isBottom(context!!))
++        }
++    }
++
++    private fun state(ctx: android.content.Context) = Bundle().apply {
++        putString("active", PipService.activeCameraId)
++        putBoolean("large", PipService.isLarge(ctx))
++        putBoolean("bottom", PipService.isBottom(ctx))
++    }
++
++    private fun cameras(): Bundle {
++        val ctx = context!!
++        val out = Bundle()
++        if (!Settings.canDrawOverlays(ctx)) return out.apply { putString("error", "Brak zgody na okienko nad innymi aplikacjami") }
++        val s = SettingsStore(ctx).load()
++        if (!s.isConfigured) return out.apply { putString("error", "Najpierw skonfiguruj Protect TV") }
++        val api = ProtectApiClient(s.host, s.apiKey)
++        val cams = runCatching { runBlocking { withTimeout(15_000) { api.fetchCameras() } } }.getOrNull()
++            ?: return out.apply { putString("error", "Nie udało się pobrać kamer") }
++        synchronized(cache) {
++            cache.clear()
++            for (c in cams) cache[c.id] = Cam(c.name, c.gridStream(1)?.let { api.playableUrl(it, s.useRtsps) })
++        }
++        out.putStringArray("ids", cams.map { it.id }.toTypedArray())
++        out.putStringArray("names", cams.map { it.name }.toTypedArray())
++        out.putString("active", PipService.activeCameraId)
++        out.putBoolean("large", PipService.isLarge(ctx)); out.putBoolean("bottom", PipService.isBottom(ctx))
++        return out
++    }
++
++    override fun query(u: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor? = null
++    override fun getType(u: Uri): String? = null
++    override fun insert(u: Uri, v: ContentValues?): Uri? = null
++    override fun delete(u: Uri, s: String?, a: Array<String>?) = 0
++    override fun update(u: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
++
++    companion object { const val CALLER = "io.github.tslowinski.litetv.pilot" }
++}
+diff --git a/app/src/main/java/io/github/jezdd/protecttv/PipService.kt b/app/src/main/java/io/github/jezdd/protecttv/PipService.kt
+new file mode 100644
+index 0000000..91e63e1
+--- /dev/null
++++ b/app/src/main/java/io/github/jezdd/protecttv/PipService.kt
+@@ -0,0 +1,258 @@
++package io.github.jezdd.protecttv
++
++import android.app.Notification
++import android.app.NotificationChannel
++import android.app.NotificationManager
++import android.app.Service
++import android.content.Context
++import android.content.Intent
++import android.graphics.BitmapFactory
++import android.graphics.Color
++import android.graphics.Outline
++import android.graphics.PixelFormat
++import android.graphics.drawable.GradientDrawable
++import android.net.Uri
++import android.os.Handler
++import android.os.IBinder
++import android.os.Looper
++import android.util.Log
++import android.util.TypedValue
++import android.view.Gravity
++import android.view.LayoutInflater
++import android.view.View
++import android.view.ViewOutlineProvider
++import android.view.WindowManager
++import android.widget.FrameLayout
++import android.widget.ImageView
++import android.widget.TextView
++import androidx.annotation.OptIn
++import androidx.media3.common.C
++import androidx.media3.common.MediaItem
++import androidx.media3.common.PlaybackException
++import androidx.media3.common.Player
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.exoplayer.DefaultLoadControl
++import androidx.media3.exoplayer.DefaultRenderersFactory
++import androidx.media3.exoplayer.ExoPlayer
++import androidx.media3.exoplayer.rtsp.RtspMediaSource
++import androidx.media3.ui.AspectRatioFrameLayout
++import androidx.media3.ui.PlayerView
++import java.util.concurrent.Executors
++
++/**
++ * Small always-on-top camera window (top-right, home-screen tile size) shown over any app.
++ * Never focusable, so the remote keeps controlling the app underneath.
++ *
++ * Plays the camera's low stream on the hardware decoder only. The TV has two hardware decoders;
++ * when the app underneath holds both, the player fails instead of falling back to software
++ * decoding (which would make the movie stutter) and the window shows a snapshot every second.
++ */
++@OptIn(UnstableApi::class)
++class PipService : Service() {
++    companion object {
++        const val EXTRA_ID = "camera_id"
++        const val EXTRA_NAME = "camera_name"
++        const val EXTRA_URL = "stream_url"
++        private const val TAG = "ProtectTV-PiP"
++        private const val CHANNEL = "pip"
++        private const val SNAPSHOT_MS = 1000L
++
++        /** Camera currently shown, or null. Read by the picker to mark the active row. */
++        @Volatile var activeCameraId: String? = null
++            private set
++
++        fun start(ctx: Context, id: String, name: String, url: String?) {
++            ctx.startForegroundService(Intent(ctx, PipService::class.java)
++                .putExtra(EXTRA_ID, id).putExtra(EXTRA_NAME, name).putExtra(EXTRA_URL, url))
++        }
++
++        private const val ACTION_STOP = "stop"
++
++        // Stop goes through startForegroundService too: stopService() while a start is still queued
++        // (quick moves in the camera menu, then Back) crashes the app with "did not then call
++        // startForeground". Every command now calls startForeground first, then acts.
++        fun stop(ctx: Context) {
++            ctx.startForegroundService(Intent(ctx, PipService::class.java).setAction(ACTION_STOP))
++        }
++
++        // Window layout, chosen in LiteTV Pilot's camera menu: small (tile size) or large (twice as big),
++        // in the top-right or bottom-right corner. LiteTV Pilot reads these to keep its menu clear of it.
++        private const val PREFS = "pip"
++        fun isLarge(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("large", false)
++        fun isBottom(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("bottom", false)
++
++        @Volatile private var instance: PipService? = null
++
++        fun setLayout(ctx: Context, large: Boolean, bottom: Boolean) {
++            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
++                .putBoolean("large", large).putBoolean("bottom", bottom).apply()
++            instance?.let { s -> s.main.post { s.applyLayout() } }
++        }
++    }
++
++    val main = Handler(Looper.getMainLooper())
++    private val io = Executors.newSingleThreadExecutor()
++    private var window: FrameLayout? = null
++    private var playerView: PlayerView? = null
++    private var snapshotView: ImageView? = null
++    private var label: TextView? = null
++    private var player: ExoPlayer? = null
++    private var cameraId: String? = null
++    private var snapshotMode = false
++    private var api: ProtectApiClient? = null
++
++    private val snapshotTick = object : Runnable {
++        override fun run() {
++            val id = cameraId ?: return
++            val client = api ?: return
++            io.execute {
++                val bytes = client.fetchSnapshot(id)
++                val bmp = bytes?.let {
++                    val o = BitmapFactory.Options().apply { inSampleSize = if (isLarge(this@PipService)) 2 else 4 }   // enough pixels for the window size
++                    BitmapFactory.decodeByteArray(it, 0, it.size, o)
++                }
++                main.post {
++                    if (bmp != null && cameraId == id) {
++                        snapshotView?.setImageBitmap(bmp)
++                        snapshotView?.visibility = View.VISIBLE
++                    }
++                    if (cameraId == id && snapshotMode) main.postDelayed(this, SNAPSHOT_MS)
++                }
++            }
++        }
++    }
++
++    override fun onBind(intent: Intent?): IBinder? = null
++
++    override fun onCreate() {
++        super.onCreate()
++        val nm = getSystemService(NotificationManager::class.java)
++        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Podgląd kamery", NotificationManager.IMPORTANCE_MIN))
++        goForeground()
++        val s = SettingsStore(this).load()
++        api = ProtectApiClient(s.host, s.apiKey)
++        instance = this
++    }
++
++    private fun goForeground() {
++        startForeground(1, Notification.Builder(this, CHANNEL)
++            .setSmallIcon(R.drawable.ic_launcher).setContentTitle("Podgląd kamery").build())
++    }
++
++    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
++        goForeground()
++        if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
++        val id = intent?.getStringExtra(EXTRA_ID) ?: run { if (window == null) stopSelf(); return START_NOT_STICKY }
++        if (window == null) showWindow()
++        val name = intent.getStringExtra(EXTRA_NAME).orEmpty()
++        val url = intent.getStringExtra(EXTRA_URL)
++        show(id, name, url)
++        return START_NOT_STICKY
++    }
++
++    override fun onDestroy() {
++        instance = null
++        activeCameraId = null
++        main.removeCallbacksAndMessages(null)
++        player?.release()
++        player = null
++        window?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
++        window = null
++        io.shutdownNow()
++        super.onDestroy()
++    }
++
++    private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
++
++    private fun showWindow() {
++        val frame = FrameLayout(this)
++        frame.setBackgroundColor(Color.BLACK)
++        frame.outlineProvider = object : ViewOutlineProvider() {
++            override fun getOutline(v: View, o: Outline) = o.setRoundRect(0, 0, v.width, v.height, dp(10f).toFloat())
++        }
++        frame.clipToOutline = true
++        // Last snapshot underneath the video: also fills the window while the stream connects.
++        snapshotView = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
++        frame.addView(snapshotView, FrameLayout.LayoutParams(-1, -1))
++        playerView = (LayoutInflater.from(this).inflate(R.layout.player_texture, frame, false) as PlayerView).apply {
++            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
++            setShutterBackgroundColor(Color.TRANSPARENT)
++            setKeepContentOnPlayerReset(true)
++        }
++        frame.addView(playerView, FrameLayout.LayoutParams(-1, -1))
++        label = TextView(this).apply {
++            setTextColor(Color.WHITE)
++            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
++            setPadding(dp(6f), dp(2f), dp(6f), dp(2f))
++            background = GradientDrawable().apply { setColor(0x99000000.toInt()); cornerRadius = dp(6f).toFloat() }
++        }
++        // Camera name is kept on the view object but not shown: the preview is video only.
++        getSystemService(WindowManager::class.java).addView(frame, layoutParams())
++        window = frame
++    }
++
++    /** Small = a home-screen tile (148 x 83 dp); large = twice that. 20 dp from the corner. */
++    private fun layoutParams(): WindowManager.LayoutParams {
++        val k = if (isLarge(this)) 2f else 1f
++        return WindowManager.LayoutParams(
++            dp(148f * k), dp(83f * k),
++            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
++            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
++            PixelFormat.TRANSLUCENT,
++        ).apply {
++            gravity = (if (isBottom(this@PipService)) Gravity.BOTTOM else Gravity.TOP) or Gravity.END
++            x = dp(20f); y = dp(20f)
++        }
++    }
++
++    fun applyLayout() {
++        val w = window ?: return
++        runCatching { getSystemService(WindowManager::class.java).updateViewLayout(w, layoutParams()) }
++    }
++
++    private fun show(id: String, name: String, url: String?) {
++        cameraId = id
++        activeCameraId = id
++        label?.text = name
++        snapshotView?.setImageDrawable(null)
++        main.removeCallbacks(snapshotTick)
++        player?.release()
++        player = null
++        snapshotMode = false
++        main.post(snapshotTick)          // a first picture straight away
++        if (url == null) { enterSnapshotMode("no stream"); return }
++
++        val p = ExoPlayer.Builder(this, DefaultRenderersFactory(this).setEnableDecoderFallback(false))
++            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(500, 2_000, 250, 500).build())
++            .build()
++        p.volume = 0f
++        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
++            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
++        p.addListener(object : Player.Listener {
++            override fun onPlaybackStateChanged(state: Int) {
++                if (state == Player.STATE_READY) Log.i(TAG, "live: $name")
++                if (state == Player.STATE_ENDED && cameraId == id) main.postDelayed({ if (player === p) p.prepare() }, 3000)
++            }
++            override fun onPlayerError(error: PlaybackException) {
++                Log.w(TAG, "live failed (${error.errorCodeName}), using snapshots")
++                if (player === p) { p.release(); player = null }
++                enterSnapshotMode(error.errorCodeName)
++            }
++        })
++        p.setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(true).setTimeoutMs(10_000)
++            .createMediaSource(MediaItem.fromUri(Uri.parse(url))))
++        p.playWhenReady = true
++        p.prepare()
++        playerView?.player = p
++        playerView?.visibility = View.VISIBLE
++        player = p
++    }
++
++    private fun enterSnapshotMode(why: String) {
++        Log.i(TAG, "snapshot mode: $why")
++        snapshotMode = true
++        playerView?.visibility = View.GONE
++        main.removeCallbacks(snapshotTick)
++        main.post(snapshotTick)
++    }
++}
+diff --git a/app/src/main/java/io/github/jezdd/protecttv/ProtectApiClient.kt b/app/src/main/java/io/github/jezdd/protecttv/ProtectApiClient.kt
+index b02f7d0..b629a7c 100644
+--- a/app/src/main/java/io/github/jezdd/protecttv/ProtectApiClient.kt
++++ b/app/src/main/java/io/github/jezdd/protecttv/ProtectApiClient.kt
+@@ -49,7 +49,8 @@ data class ProtectCamera(
+     fun gridStream(cameraCount: Int): String? =
+         // Medium (~720p) looks sharp on a TV-sized tile and a FireStick can decode up to 4 at once;
+         // beyond that, drop to low (~360p) to stay within memory.
+-        if (cameraCount <= 4) streams["medium"] ?: streams["low"] else streams["low"] ?: streams["medium"]
++        // Local change: this TV's hardware decoder is the limit, so always prefer low.
++        streams["low"] ?: streams["medium"]
+ 
+     /** Best stream, used for full-screen playback. */
+     val liveStream: String? get() = streams["high"] ?: streams["medium"] ?: streams["low"]
+diff --git a/app/src/main/java/io/github/jezdd/protecttv/VideoPlayer.kt b/app/src/main/java/io/github/jezdd/protecttv/VideoPlayer.kt
+index 9fadd25..7f8d368 100644
+--- a/app/src/main/java/io/github/jezdd/protecttv/VideoPlayer.kt
++++ b/app/src/main/java/io/github/jezdd/protecttv/VideoPlayer.kt
+@@ -54,7 +54,7 @@ fun RtspVideoPlayer(
+         val loadControl = DefaultLoadControl.Builder()
+             .setBufferDurationsMs(500, 2_000, 250, 500)
+             .build()
+-        ExoPlayer.Builder(context).setLoadControl(loadControl).build().apply {
++        ExoPlayer.Builder(context, androidx.media3.exoplayer.DefaultRenderersFactory(context).setEnableDecoderFallback(true)).setLoadControl(loadControl).build().apply {
+             volume = if (muted) 0f else 1f
+             // Must be set BEFORE prepare(): changing track selection while the RTSP session is
+             // being set up makes Media3 send a second SETUP mid-PLAY, which crashes RtspClient.

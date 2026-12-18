@@ -1,0 +1,8 @@
+# EN: Build output, signing keys and local SDK paths stay out of Git.
+# PL: Wyniki budowania, klucze podpisu i lokalne ścieżki SDK nie trafiają do Gita.
+build/
+*.apk
+*.idsig
+*.keystore
+*.jks
+local.properties

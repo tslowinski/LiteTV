@@ -1,0 +1,33 @@
+# EN: Packages disabled on a TCL 58V6B (Android TV 11, 2 GB RAM). One package per line; "#" starts a comment.
+#     Review the list for your TV first: disable only what you do not use. Everything here is reversible.
+# PL: Pakiety wyłączone na TCL 58V6B (Android TV 11, 2 GB RAM). Jeden pakiet w linii; "#" zaczyna komentarz.
+#     Najpierw przejrzyj listę pod kątem swojego telewizora: wyłączaj tylko to, czego nie używasz. Wszystko da się cofnąć.
+
+# EN: TCL ads, telemetry and extras / PL: reklamy, telemetria i dodatki TCL
+com.tcl.ttvs
+com.tcl.usercenter
+com.tcl.messagebox
+com.tcl.esticker
+com.tcl.partnercustomizer
+com.tcl.channelplus
+com.tcl.waterfall.overseas
+com.tcl.tv.tclhome_passive
+com.tcl.guard
+com.tcl.notereminder
+com.tcl.hotelmenu
+com.google.android.play.games
+com.google.android.feedback
+android.autoinstalls.config.google.gtvpai
+
+# EN: Casting, media centre, gallery, Google TV extras (disable only if unused)
+# PL: Przesyłanie obrazu, centrum multimediów, galeria, dodatki Google TV (wyłącz tylko, jeśli nieużywane)
+com.google.android.apps.mediashell
+com.tcl.miracast
+com.tcl.MultiScreenInteraction_TV
+com.tcl.ui_mediaCenter
+com.tcl.gallery
+com.google.android.videos
+
+# EN: Text-to-speech (about 56 MB of RAM; needed only for screen readers)
+# PL: Zamiana tekstu na mowę (około 56 MB RAM; potrzebna tylko czytnikom ekranu)
+com.google.android.tts
