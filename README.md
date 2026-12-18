@@ -18,6 +18,7 @@ A light home screen and remote-control helper for slow Android TV sets. Built an
   - Green: notification history.
   - Closes the app you leave for the home screen (force stop), so memory stays free.
   - Receives notifications from home devices on the local network and shows a 3-second ticker (see [notifications](docs/notifications.md)).
+  - Rain or snow within 6 hours: the same ticker and an entry under the bell, once per spell, from 7:00 to 23:00.
 - **Debloat lists and scripts** (`tools/debloat`): reversible `pm disable-user` lists for TCL.
 - **Camera preview patch** (`patches/protect-tv`): adds the preview window and a control interface to [Protect TV](https://github.com/jezdd/Protect-TV) (UniFi Protect viewer).
 

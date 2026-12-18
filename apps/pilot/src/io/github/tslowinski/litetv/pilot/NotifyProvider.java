@@ -14,6 +14,7 @@ import android.os.Process;
  * /items: _id, time, title, text, read (newest first).
  * /token: the POST secret, for adb shell only, so it can be copied to the PC.
  * call("home"): from the home screen's onResume, to close the app that was just left.
+ * call("location", "lat,lon"): the home screen's weather place, for {@link RainWatch}.
  */
 public class NotifyProvider extends ContentProvider {
     private static final int SHELL_UID = 2000;
@@ -43,9 +44,10 @@ public class NotifyProvider extends ContentProvider {
     /** call("home"): the home screen came to the front; LiteTV Pilot closes the app the user just left. */
     @Override
     public android.os.Bundle call(String method, String arg, android.os.Bundle extras) {
-        if (!"home".equals(method)) return null;
+        if (!"home".equals(method) && !"location".equals(method)) return null;
         if (Binder.getCallingUid() != homeUid()) throw new SecurityException("not allowed");
-        SleepKeyService.homeShown();
+        if ("location".equals(method)) RainWatch.setLocation(getContext(), arg);
+        else SleepKeyService.homeShown();
         return null;
     }
 

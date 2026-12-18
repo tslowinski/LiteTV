@@ -30,6 +30,7 @@ import java.util.List;
  * - Green button: {@link NotificationsActivity} (notification history).
  * - Yellow button: camera-preview menu (overlay); cameras come from Protect TV's PipControlProvider.
  * - Notifications from home devices ({@link NotifyServer}): 3 s ticker in the top-right corner.
+ * - Rain or snow coming ({@link RainWatch}): the same ticker and an entry under the bell.
  * - Force stop for that panel: ordinary apps may not stop other apps (TCL ignores
  *   killBackgroundProcesses), so the service opens each app's info screen and presses
  *   "Wymuś zatrzymanie" and then "OK", behind a full-screen notice.
@@ -75,6 +76,7 @@ public class SleepKeyService extends AccessibilityService {
     private boolean resumeAfterTcl, menuWasPlaying;
 
     private NotifyServer notifyServer;
+    private RainWatch rainWatch;
     private TextView ticker;
     private final Runnable hideTicker = this::removeTicker;
 
@@ -83,10 +85,13 @@ public class SleepKeyService extends AccessibilityService {
         scheduleWarnings();
         notifyServer = new NotifyServer(this, this::showTicker);
         notifyServer.start();
+        rainWatch = new RainWatch(this, this::showTicker);
+        rainWatch.start();
     }
     @Override public boolean onUnbind(Intent i) {
         instance = null; closePanels(); removeNotice(); removeStopCover(); removeTicker();
         main.removeCallbacksAndMessages(null);   // pending warnings belong to this (now dead) connection
+        if (rainWatch != null) rainWatch.stop();
         if (notifyServer != null) notifyServer.stop(); return super.onUnbind(i); }
     @Override public void onInterrupt() { }
 

@@ -18,6 +18,7 @@ Lekki ekran główny i pomocnik pilota dla wolnych telewizorów z Android TV. Zb
   - Zielony: historia powiadomień.
   - Zamyka aplikację, z której wracasz do ekranu głównego (wymuszenie zatrzymania), żeby pamięć była wolna.
   - Odbiera powiadomienia z urządzeń domowych w sieci lokalnej i pokazuje 3-sekundowy pasek (zob. [powiadomienia](docs/notifications.pl.md)).
+  - Deszcz lub śnieg w ciągu 6 godzin: ten sam pasek i wpis pod dzwonkiem, raz na okres opadów, od 7:00 do 23:00.
 - **Listy i skrypty odchudzania** (`tools/debloat`): listy `pm disable-user` dla TCL, do cofnięcia.
 - **Łatka podglądu kamer** (`patches/protect-tv`): dodaje okienko podglądu i interfejs sterowania do [Protect TV](https://github.com/jezdd/Protect-TV) (przeglądarka UniFi Protect).
 

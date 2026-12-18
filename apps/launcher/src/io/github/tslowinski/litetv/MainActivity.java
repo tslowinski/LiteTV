@@ -168,6 +168,7 @@ public class MainActivity extends Activity {
         // Back on the home screen: LiteTV Pilot closes (force stops) the app that was just left.
         try { getContentResolver().call(android.net.Uri.parse("content://io.github.tslowinski.litetv.pilot.notify"), "home", null, null); }
         catch (RuntimeException ignored) { }
+        sendWeatherPlace();
         View last = lastFocusedId == View.NO_ID ? null : findViewById(lastFocusedId);
         if (last == null && !dockCards.isEmpty()) last = dockCards.get(0);
         if (last != null) last.requestFocus();
@@ -882,6 +883,18 @@ public class MainActivity extends Activity {
     }
 
     /** Dot for unread; swing when a newer notification arrived while the home screen is visible. */
+    /**
+     * EN: LiteTV Pilot checks for rain in the background (bell and ticker), so it needs the weather place.
+     * PL: LiteTV Pilot sprawdza deszcz w tle (dzwonek i ticker), więc potrzebuje miejsca pogody.
+     */
+    private void sendWeatherPlace() {
+        android.content.SharedPreferences p = getSharedPreferences("weather", MODE_PRIVATE);
+        String lat = p.getString("lat", null), lon = p.getString("lon", null);
+        if (lat == null || lon == null) return;
+        try { getContentResolver().call(android.net.Uri.parse("content://io.github.tslowinski.litetv.pilot.notify"), "location", lat + "," + lon, null); }
+        catch (RuntimeException ignored) { }   // LiteTV Pilot missing or older
+    }
+
     private void updateBell(boolean animate) {
         if (bell == null) return;
         List<Note> notes = readNotes();

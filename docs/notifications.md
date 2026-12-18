@@ -12,6 +12,8 @@ curl -X POST http://192.0.2.10:8765/notify \
 
 The TV shows a 3-second ticker, the launcher bell gets an orange dot and swings, and the message is kept in the history (green button, at most 50).
 
+LiteTV Pilot also adds its own entry, "Pogoda", when rain or snow is expected within 6 hours. It checks Open-Meteo every 30 minutes from 7:00 to 23:00, for the place set in the launcher's weather, and alerts once per spell of wet weather.
+
 | Reply | Meaning |
 |---|---|
 | 204 | Stored |

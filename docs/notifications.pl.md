@@ -12,6 +12,8 @@ curl -X POST http://192.0.2.10:8765/notify \
 
 Telewizor pokazuje pasek na 3 sekundy, dzwonek w launcherze dostaje pomarańczową kropkę i się kołysze, a wiadomość trafia do historii (zielony przycisk, maksymalnie 50).
 
+LiteTV Pilot dodaje też własny wpis „Pogoda”, gdy w ciągu 6 godzin ma padać deszcz lub śnieg. Sprawdza Open-Meteo co 30 minut od 7:00 do 23:00, dla miejsca ustawionego w pogodzie launchera, i ostrzega raz na każdy okres opadów.
+
 | Odpowiedź | Znaczenie |
 |---|---|
 | 204 | Zapisano |
