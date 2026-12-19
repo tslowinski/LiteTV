@@ -13,6 +13,10 @@ Notable changes, newest first. There are no releases yet, so entries are grouped
 - About 190 more landmark photos, downloaded once from Wikimedia Commons ([#1](https://github.com/tslowinski/LiteTV/pull/1)).
 - GitHub Actions build of both apps, this changelog and screenshots in the README.
 
+### Fixed
+
+- After an app update, the previous app could stay visible on top of the home screen.
+
 ### Changed
 
 - `tools/install.sh` sets the LiteTV screensaver; the TCL debloat list also disables the Google screensaver and Assistant ([#1](https://github.com/tslowinski/LiteTV/pull/1)).

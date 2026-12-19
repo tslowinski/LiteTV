@@ -129,6 +129,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // EN: After an app update Android can miss the theme and treat the home screen as see-through; the previous
+        //     app then stays visible on top of it. Say it is opaque at every start.
+        // PL: Po aktualizacji aplikacji Android potrafi pominąć motyw i uznać ekran główny za przezroczysty; poprzednia
+        //     aplikacja zostaje wtedy widoczna. Przy każdym starcie ogłaszamy, że jest nieprzezroczysty.
+        setTranslucent(false);
         dockApps = getResources().getStringArray(R.array.dock_apps);
         String saved = getPreferences(MODE_PRIVATE).getString("dock_order", null);
         dockOrder.addAll(Arrays.asList(saved != null ? (saved.isEmpty() ? new String[0] : saved.split(",")) : dockApps));
