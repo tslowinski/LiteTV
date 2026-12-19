@@ -13,6 +13,10 @@ Ważniejsze zmiany, od najnowszych. Nie ma jeszcze wydań, więc wpisy są pogru
 - Około 190 kolejnych zdjęć zabytków, pobieranych raz z Wikimedia Commons ([#1](https://github.com/tslowinski/LiteTV/pull/1)).
 - Budowanie obu aplikacji w GitHub Actions, ten dziennik zmian i zrzuty ekranu w README.
 
+### Naprawione
+
+- Po aktualizacji aplikacji poprzednia aplikacja mogła zostać widoczna na ekranie głównym.
+
 ### Zmienione
 
 - `tools/install.sh` ustawia wygaszacz LiteTV; lista odchudzania TCL wyłącza też wygaszacz Google i Asystenta ([#1](https://github.com/tslowinski/LiteTV/pull/1)).
