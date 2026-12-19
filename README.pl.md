@@ -9,7 +9,7 @@ Lekki ekran główny i pomocnik pilota dla wolnych telewizorów z Android TV. Zb
 ## Co robi
 
 - **LiteTV Launcher** (`apps/launcher`): zegar i pogoda (Open-Meteo), dok i siatka aplikacji, dzienne i nocne tapety z polskimi zabytkami, menu źródeł (HDMI) i Wi-Fi, dzwonek powiadomień, menu kafelka pod przytrzymaniem OK (przenieś, zamknij aplikację). Zwalnia pamięć tapety, gdy otwarta jest aplikacja.
-- **Wygaszacz ekranu** (`PhotoDream` w launcherze): zdjęcia zabytków z podpisem (miejsce i autor), zegar, aktualna pogoda, dziś godzina po godzinie i kolejne 7 dni; przyciemniony od 23:00 do 6:00. Dużo lżejszy niż wygaszacz Google.
+- **Wygaszacz ekranu** (`PhotoDream` w launcherze): zdjęcia zabytków z podpisem (miejsce i autor), zegar, aktualna pogoda, dziś godzina po godzinie, alert deszczu lub śniegu na 6 godzin i kolejne 7 dni; przyciemniony od 23:00 do 6:00. Dużo lżejszy niż wygaszacz Google.
 - **Około 200 zdjęć zabytków**: 28 jest w aplikacji; resztę (lista w `assets/wallpapers/online.tsv`) launcher pobiera raz z Wikimedia Commons, powoli, w sieci bez limitu, a potem działają bez internetu.
 - **LiteTV Pilot** (`apps/pilot`, usługa ułatwień dostępu): menu boczne rysowane nad obrazem, więc film gra dalej.
   - Niebieski: wyłącznik czasowy (ustawia wyłącznik samego telewizora; ostrzeżenia na 3 i 1 minutę przed wyłączeniem).
@@ -18,6 +18,7 @@ Lekki ekran główny i pomocnik pilota dla wolnych telewizorów z Android TV. Zb
   - Zielony: historia powiadomień.
   - Zamyka aplikację, z której wracasz do ekranu głównego (wymuszenie zatrzymania), żeby pamięć była wolna.
   - Odbiera powiadomienia z urządzeń domowych w sieci lokalnej i pokazuje 3-sekundowy pasek (zob. [powiadomienia](docs/notifications.pl.md)).
+  - Deszcz lub śnieg w ciągu 6 godzin: ten sam pasek i wpis pod dzwonkiem, raz na okres opadów, od 7:00 do 23:00.
 - **Listy i skrypty odchudzania** (`tools/debloat`): listy `pm disable-user` dla TCL, do cofnięcia.
 - **Łatka podglądu kamer** (`patches/protect-tv`): dodaje okienko podglądu i interfejs sterowania do [Protect TV](https://github.com/jezdd/Protect-TV) (przeglądarka UniFi Protect).
 

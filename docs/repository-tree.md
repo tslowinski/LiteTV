@@ -110,6 +110,7 @@ LiteTV/
 │                               ├── NotifyServer.java     # LAN notification receiver / odbiornik powiadomień w LAN
 │                               ├── NotifyStore.java
 │                               ├── PanelActivity.java
+│                               ├── RainWatch.java        # Rain and snow alert / alert deszczu i śniegu
 │                               ├── RecentApps.java
 │                               ├── SidePanel.java        # Shared side menu overlay / wspólne menu boczne
 │                               ├── SleepKeyService.java  # Remote keys, menus, sleep, app closing / przyciski, menu, uśpienie, zamykanie
