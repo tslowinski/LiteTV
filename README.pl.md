@@ -4,7 +4,15 @@
 
 Lekki ekran główny i pomocnik pilota dla wolnych telewizorów z Android TV. Zbudowany i sprawdzony na TCL 58V6B (Android TV 11, 2 GB RAM, 32-bitowy układ Realtek); większość działa też na innych telewizorach z Android TV 11+.
 
-**Stan:** używany na co dzień na jednym telewizorze. Brak wydań: pliki APK buduje się ze źródeł. Gałąź domyślna: `main`.
+**Stan:** używany na co dzień na jednym telewizorze. Brak wydań: pliki APK buduje się ze źródeł. Gałąź domyślna: `main`. Zmiany: [dziennik zmian](CHANGELOG.pl.md).
+
+[![Build](https://github.com/tslowinski/LiteTV/actions/workflows/build.yml/badge.svg)](https://github.com/tslowinski/LiteTV/actions/workflows/build.yml)
+
+| Ekran główny z alertem deszczu | Wygaszacz |
+|---|---|
+| ![Ekran główny: zegar, pogoda, kafelki aplikacji i alert deszczu w rogu](docs/images/home.jpg) | ![Wygaszacz: zdjęcie zabytku, prognoza na 7 dni, zegar i dziś godzina po godzinie](docs/images/screensaver.jpg) |
+
+Alert deszczu jest symulowany. Zdjęcia: Pałac Opatów w Oliwie, Diego Delso (CC BY-SA 3.0) i Uniwersytet Wrocławski, Jar.ciurus (CC BY-SA 3.0 pl), zob. [autorzy tapet](apps/launcher/WALLPAPER-CREDITS.md).
 
 ## Co robi
 
@@ -42,7 +50,7 @@ Lekki ekran główny i pomocnik pilota dla wolnych telewizorów z Android TV. Zb
 
 ## Weryfikacja
 
-Brak testów automatycznych. Zmianę sprawdza się, budując obie aplikacje (`apps/*/build-windows.sh` musi wypisać `BUILD_OK`), instalując je i sprawdzając zmienione menu na telewizorze na zrzutach ekranu (`adb shell screencap`).
+Brak testów automatycznych. GitHub Actions buduje obie aplikacje przy każdym pull requeście i na `main`. Zmianę sprawdza się, budując obie aplikacje (`apps/*/build-windows.sh` musi wypisać `BUILD_OK`), instalując je i sprawdzając zmienione menu na telewizorze na zrzutach ekranu (`adb shell screencap`).
 
 ## Bezpieczeństwo
 

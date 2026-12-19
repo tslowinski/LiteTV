@@ -4,7 +4,15 @@
 
 A light home screen and remote-control helper for slow Android TV sets. Built and tested on a TCL 58V6B (Android TV 11, 2 GB RAM, 32-bit Realtek SoC); most of it works on other Android TV 11+ sets.
 
-**Status:** used daily on one TV. No releases yet: build the APKs from source. Default branch: `main`.
+**Status:** used daily on one TV. No releases yet: build the APKs from source. Default branch: `main`. Changes: [changelog](CHANGELOG.md).
+
+[![Build](https://github.com/tslowinski/LiteTV/actions/workflows/build.yml/badge.svg)](https://github.com/tslowinski/LiteTV/actions/workflows/build.yml)
+
+| Home screen with a rain alert | Screensaver |
+|---|---|
+| ![Home screen: clock, weather, app tiles and a rain alert in the corner](docs/images/home.jpg) | ![Screensaver: landmark photo, 7-day forecast, clock and today hour by hour](docs/images/screensaver.jpg) |
+
+The rain alert is simulated. Photos: Oliwa Abbots' Palace by Diego Delso (CC BY-SA 3.0) and Wrocław University by Jar.ciurus (CC BY-SA 3.0 pl), see [wallpaper credits](apps/launcher/WALLPAPER-CREDITS.md).
 
 ## What it does
 
@@ -42,7 +50,7 @@ A light home screen and remote-control helper for slow Android TV sets. Built an
 
 ## Verification
 
-No automated tests yet. A change is verified by building both apps (`apps/*/build-windows.sh` must print `BUILD_OK`), installing them and checking the affected menu on the TV with screenshots (`adb shell screencap`).
+No automated tests yet. GitHub Actions builds both apps on every pull request and on `main`. A change is verified by building both apps (`apps/*/build-windows.sh` must print `BUILD_OK`), installing them and checking the affected menu on the TV with screenshots (`adb shell screencap`).
 
 ## Security
 

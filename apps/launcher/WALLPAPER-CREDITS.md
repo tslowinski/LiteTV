@@ -9,6 +9,14 @@ About 190 more photos are listed in `assets/wallpapers/online.tsv` (kind, Common
 licence). The launcher downloads them from Wikimedia Commons on the TV and shows the place, author and licence
 on the screensaver. Each file's page is `https://commons.wikimedia.org/wiki/File:<file name>`.
 
+## README screenshots
+
+Screenshots in `docs/images/` contain these photos, cropped and overlaid with the interface. Those two images are
+shared under the licence of the photo they contain.
+
+- `docs/images/home.jpg`: `night/03.jpg` (see below). Author: Diego Delso. License: CC BY-SA 3.0.
+- `docs/images/screensaver.jpg`: Wroclaw - Uniwersytet Wroclawski o poranku. Author: Jar.ciurus. License: CC BY-SA 3.0 pl. Source: https://commons.wikimedia.org/wiki/File:Wroclaw_-_Uniwersytet_Wroclawski_o_poranku.jpg
+
 ## day
 
 - `day/01.jpg`: 20200826 Widok na Wawel znad Wisły w Krakowie 1749 1331. Author: Jakub Hałun. License: CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:20200826_Widok_na_Wawel_znad_Wis%C5%82y_w_Krakowie_1749_1331.jpg

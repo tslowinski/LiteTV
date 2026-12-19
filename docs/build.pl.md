@@ -17,4 +17,6 @@ bash apps/pilot/build-windows.sh      # -> apps/pilot/build/litetv-pilot.apk
 
 Po sukcesie każdy skrypt wypisuje `BUILD_OK <bajty>`. Przy pierwszym budowaniu obok skryptu powstaje `debug.keystore` (ignorowany przez Git); zachowaj go, bo Android instaluje aktualizacje tylko podpisane tym samym kluczem.
 
+GitHub Actions ([build.yml](../.github/workflows/build.yml)) uruchamia te same skrypty przy każdym pull requeście i na `main`. Podpisuje jednorazowym kluczem, więc jego pliki APK nie są publikowane.
+
 Podgląd kamer wymaga Protect TV zbudowanego z łatką: zob. [patches/protect-tv](../patches/protect-tv/README.pl.md).

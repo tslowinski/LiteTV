@@ -17,4 +17,6 @@ bash apps/pilot/build-windows.sh      # -> apps/pilot/build/litetv-pilot.apk
 
 Each script prints `BUILD_OK <bytes>` on success. A `debug.keystore` is created next to each script on the first build (ignored by Git); keep it, because Android only installs updates signed with the same key.
 
+GitHub Actions ([build.yml](../.github/workflows/build.yml)) runs the same scripts on every pull request and on `main`. It signs with a throwaway key, so its APKs are not published.
+
 The camera preview needs Protect TV built with the patch: see [patches/protect-tv](../patches/protect-tv/README.md).
