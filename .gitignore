@@ -6,3 +6,6 @@ build/
 *.keystore
 *.jks
 local.properties
+# EN: Package state saved by tools/debloat/debloat.sh (device-specific).
+# PL: Stan pakietów zapisany przez tools/debloat/debloat.sh (zależny od urządzenia).
+tools/debloat/backup/

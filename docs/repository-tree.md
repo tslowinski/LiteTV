@@ -143,8 +143,9 @@ LiteTV/
 ├── README.pl.md                                          # Polish entry point / dokumentacja startowa po polsku
 └── tools/                                                # ADB scripts / skrypty ADB
     ├── debloat/
-    │   ├── debloat.sh
-    │   ├── restore.sh
+    │   ├── debloat.sh                                    # Back up, disable, verify / kopia, wyłączenie, sprawdzenie
+    │   ├── restore.sh                                    # Re-enable and verify / włączenie i sprawdzenie
     │   └── tcl-58v6b.txt                                 # Packages to disable / pakiety do wyłączenia
+    ├── find-tv.py                                        # Find the TV on the network / szuka telewizora w sieci
     └── install.sh                                        # Install and grant permissions / instalacja i uprawnienia
 ```
