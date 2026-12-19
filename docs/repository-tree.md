@@ -12,6 +12,9 @@ Drzewo obejmuje wszystkie ścieżki śledzone w Git, z krótkimi dwujęzycznymi 
 
 ```text
 LiteTV/
+├── .github/                                             # GitHub settings / ustawienia GitHuba
+│   └── workflows/
+│       └── build.yml                                    # Builds both apps / buduje obie aplikacje
 ├── .gitattributes                                        # Line endings / końce linii
 ├── .gitignore                                            # Build output and keys stay out / wyniki budowania i klucze poza Gitem
 ├── AGENTS.md                                             # Contributor instructions / zasady pracy w repozytorium
@@ -117,9 +120,14 @@ LiteTV/
 │                               ├── SleepState.java
 │                               ├── StopActivity.java
 │                               └── TasksActivity.java
+├── CHANGELOG.md                                         # Changes / dziennik zmian
+├── CHANGELOG.pl.md
 ├── docs/                                                 # Project documentation / dokumentacja projektu
 │   ├── build.md                                          # Build / budowanie
 │   ├── build.pl.md
+│   ├── images/                                          # README screenshots / zrzuty ekranu do README
+│   │   ├── home.jpg
+│   │   └── screensaver.jpg
 │   ├── notifications.md                                  # Notification API / API powiadomień
 │   ├── notifications.pl.md
 │   ├── provenance.md                                     # Origin and licences / pochodzenie i licencje

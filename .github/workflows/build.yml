@@ -1,0 +1,52 @@
+# EN: Builds both apps on every pull request and on main. The APKs are signed with a throwaway key, so they are not published.
+# PL: Buduje obie aplikacje przy każdym pull requeście i na main. Pliki APK mają jednorazowy klucz, więc nie są publikowane.
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.app }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [launcher, pilot]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      # EN: The build script expects its own folder names (see docs/build.md).
+      # PL: Skrypt budowania oczekuje własnych nazw folderów (zob. docs/build.pl.md).
+      - name: Prepare SDK folder
+        run: |
+          set -euo pipefail
+          src="$(cygpath -u "$ANDROID_HOME")"
+          sdk="$(cygpath -u "$RUNNER_TEMP")/litetv-sdk"
+          if [ ! -d "$src/build-tools/34.0.0" ] || [ ! -f "$src/platforms/android-34/android.jar" ]; then
+            (yes || true) | "$src/cmdline-tools/latest/bin/sdkmanager.bat" "build-tools;34.0.0" "platforms;android-34"
+          fi
+          mkdir -p "$sdk/x-bt" "$sdk/x-pf/android-34"
+          cp -r "$src/build-tools/34.0.0" "$sdk/x-bt/android-14"
+          cp "$src/platforms/android-34/android.jar" "$sdk/x-pf/android-34/"
+          echo "LITETV_SDK=$(cygpath -m "$sdk")" >> "$GITHUB_ENV"
+      - name: Build
+        run: bash "apps/${{ matrix.app }}/build-windows.sh"
