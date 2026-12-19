@@ -178,6 +178,10 @@ public class MainActivity extends Activity {
             playEntrance();
             hero.post(() -> { if (!dockCards.isEmpty()) dockCards.get(0).requestFocus(); });
         }
+        // EN: Pick up photos downloaded since last time and fetch any that are still missing.
+        // PL: Dołącza zdjęcia pobrane od ostatniego razu i pobiera te, których jeszcze brakuje.
+        refreshWalls();
+        Wallpapers.sync(this);
         // New photo on return if the current one has been up for the full interval.
         if (wallReleased && wallIndex >= 0 && wallSet.equals(currentWallSet())
                 && SystemClock.elapsedRealtime() - wallChangedAt < WALLPAPER_INTERVAL_MS) {
@@ -252,10 +256,7 @@ public class MainActivity extends Activity {
         gridShade.setBackgroundColor(0xB3000000);
         gridShade.setAlpha(0f);
         root.addView(gridShade, new FrameLayout.LayoutParams(-1, -1));
-        try {
-            dayWalls = getAssets().list("wallpapers/day");
-            nightWalls = getAssets().list("wallpapers/night");
-        } catch (java.io.IOException ignored) { }
+        refreshWalls();
 
         glow = new View(this);
         root.addView(glow, new FrameLayout.LayoutParams(-1, -1));
@@ -1040,7 +1041,7 @@ public class MainActivity extends Activity {
         wallIndex = (wallIndex + 1) % walls.length;
         getPreferences(MODE_PRIVATE).edit().putInt("wallpaper_" + set, wallIndex).apply();
         wallChangedAt = SystemClock.elapsedRealtime();
-        String name = "wallpapers/" + set + "/" + walls[wallIndex];
+        String name = walls[wallIndex];
         new Thread(() -> {
             Bitmap result = decodeWallpaper(name);
             runOnUiThread(() -> showWallpaper(result));
@@ -1052,7 +1053,7 @@ public class MainActivity extends Activity {
     private void reloadWallpaper() {
         String[] walls = "night".equals(wallSet) ? nightWalls : dayWalls;
         if (wallIndex < 0 || wallIndex >= walls.length) { nextWallpaper(); return; }
-        String name = "wallpapers/" + wallSet + "/" + walls[wallIndex];
+        String name = walls[wallIndex];
         new Thread(() -> {
             Bitmap bm = decodeWallpaper(name);
             runOnUiThread(() -> {
@@ -1065,11 +1066,12 @@ public class MainActivity extends Activity {
     }
 
     private Bitmap decodeWallpaper(String name) {
-        try (java.io.InputStream in = getAssets().open(name)) {
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inPreferredConfig = Bitmap.Config.RGB_565;
-            return BitmapFactory.decodeStream(in, null, o);
-        } catch (java.io.IOException e) { return null; }
+        return Wallpapers.decode(this, name);
+    }
+
+    private void refreshWalls() {
+        dayWalls = Wallpapers.list(this, "day");
+        nightWalls = Wallpapers.list(this, "night");
     }
 
     private boolean wallReleased;

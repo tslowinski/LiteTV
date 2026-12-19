@@ -3,6 +3,12 @@
 Photos of Polish landmarks from Wikimedia Commons (Featured pictures, Quality images, Valued images),
 cropped to 1920x1080. `day/` is shown between sunrise and sunset, `night/` otherwise.
 
+## Downloaded photos
+
+About 190 more photos are listed in `assets/wallpapers/online.tsv` (kind, Commons file name, place, author,
+licence). The launcher downloads them from Wikimedia Commons on the TV and shows the place, author and licence
+on the screensaver. Each file's page is `https://commons.wikimedia.org/wiki/File:<file name>`.
+
 ## day
 
 - `day/01.jpg`: 20200826 Widok na Wawel znad Wisły w Krakowie 1749 1331. Author: Jakub Hałun. License: CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:20200826_Widok_na_Wawel_znad_Wis%C5%82y_w_Krakowie_1749_1331.jpg

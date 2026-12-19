@@ -26,6 +26,10 @@ svc=$P/$P.SleepKeyService
 case "$cur" in *"$svc"*) ;; null|"") A shell settings put secure enabled_accessibility_services "$svc" ;;
   *) A shell settings put secure enabled_accessibility_services "$cur:$svc" ;; esac
 A shell settings put secure accessibility_enabled 1
+# EN: The LiteTV screensaver (photos, clock and weather) becomes the active and the default one.
+# PL: Wygaszacz LiteTV (zdjęcia, zegar i pogoda) staje się aktywnym i domyślnym.
+A shell settings put secure screensaver_components $L/.PhotoDream
+A shell settings put secure screensaver_default_component $L/.PhotoDream
 # EN: Optional camera preview (patched Protect TV, see patches/protect-tv).
 # PL: Opcjonalny podgląd kamer (Protect TV z łatką, zob. patches/protect-tv).
 if A shell pm path io.github.jezdd.protecttv >/dev/null 2>&1; then

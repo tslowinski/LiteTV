@@ -31,3 +31,10 @@ com.google.android.videos
 # EN: Text-to-speech (about 56 MB of RAM; needed only for screen readers)
 # PL: Zamiana tekstu na mowę (około 56 MB RAM; potrzebna tylko czytnikom ekranu)
 com.google.android.tts
+
+# EN: Google screensaver (replaced by the LiteTV screensaver; set it in tools/install.sh) and Google Assistant
+#     with voice search (about 100 MB of RAM together). Without katniss the remote's mic button does nothing.
+# PL: Wygaszacz Google (zastąpiony wygaszaczem LiteTV; ustawia go tools/install.sh) i Asystent Google z
+#     wyszukiwaniem głosowym (razem około 100 MB RAM). Bez katniss przycisk mikrofonu na pilocie nie działa.
+com.google.android.apps.tv.dreamx
+com.google.android.katniss

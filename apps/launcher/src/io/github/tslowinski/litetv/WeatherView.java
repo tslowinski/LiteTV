@@ -152,9 +152,7 @@ final class WeatherView extends LinearLayout {
                     lon = String.valueOf(r.getDouble("longitude"));
                     prefs.edit().putString("lat", lat).putString("lon", lon).putString("city", city).apply();
                 }
-                JSONObject w = get("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
-                        + "&current=temperature_2m,weather_code,is_day"
-                        + "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=4");
+                JSONObject w = fetchForecast(lat, lon);
                 prefs.edit().putString("json", w.toString()).putLong("at", System.currentTimeMillis()).apply();
                 main.post(() -> { fetchedAt = System.currentTimeMillis(); render(w); });
             } catch (Exception e) {
@@ -276,6 +274,19 @@ final class WeatherView extends LinearLayout {
         if (code == 85 || code == 86) return "Przelotny śnieg";
         if (code >= 95) return "Burza";
         return "";
+    }
+
+    /**
+     * EN: 7-day forecast with hourly detail (home screen uses days 1-3, the screensaver the rest).
+     * PL: Prognoza na 7 dni ze szczegółami godzinowymi (ekran główny używa dni 1-3, wygaszacz reszty).
+     */
+    static JSONObject fetchForecast(String lat, String lon) throws Exception {
+        return get("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
+                + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m"
+                + "&hourly=temperature_2m,weather_code,is_day,precipitation_probability,precipitation,wind_speed_10m"
+                + "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,"
+                + "precipitation_sum,precipitation_probability_max,wind_speed_10m_max"
+                + "&wind_speed_unit=kmh&timezone=auto&forecast_days=7");
     }
 
     private static JSONObject get(String url) throws Exception {
