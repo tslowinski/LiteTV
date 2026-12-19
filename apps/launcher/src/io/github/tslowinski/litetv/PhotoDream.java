@@ -324,7 +324,7 @@ public class PhotoDream extends DreamService {
             boolean wetNow = wet(nowCode);
             for (int i = start; i < end; i++) {
                 int c = code.getInt(i), p = rainP == null ? 0 : rainP.optInt(i, 0);
-                boolean wet = wet(c) || p >= 50 || (rain != null && rain.optDouble(i, 0) >= 0.3);
+                boolean wet = wetHour(c, rainP == null ? -1 : p, rain == null ? 0 : rain.optDouble(i, 0));
                 String at = t.getString(i).substring(11, 16);
                 if (!wetNow && wet) {
                     String what = snow(c) ? "Śnieg" : "Deszcz";
@@ -339,6 +339,15 @@ public class PhotoDream extends DreamService {
 
     /** EN: WMO codes 51 and up are drizzle, rain, snow or storms. PL: Kody WMO od 51 to mżawka, deszcz, śnieg lub burze. */
     private static boolean wet(int code) { return code >= 51 && code < 100; }
+
+    /**
+     * EN: Likely (50% and up), or forecast as wet with at least 30%; a wet code at 13% is a false alarm.
+     * PL: Prawdopodobne (od 50%) albo prognozowane jako mokre przy co najmniej 30%; mokry kod przy 13% to fałszywy alarm.
+     */
+    private static boolean wetHour(int code, int chance, double mm) {
+        boolean forecast = wet(code) || mm >= 0.3;
+        return chance < 0 ? forecast : chance >= 50 || (chance >= 30 && forecast);   // -1: not in the answer
+    }
 
     private static boolean snow(int code) { return (code >= 71 && code <= 77) || code == 85 || code == 86; }
 
