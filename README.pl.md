@@ -27,16 +27,16 @@ Alert deszczu jest symulowany. Zdjęcia: Pałac Opatów w Oliwie, Diego Delso (C
   - Zamyka aplikację, z której wracasz do ekranu głównego (wymuszenie zatrzymania), żeby pamięć była wolna.
   - Odbiera powiadomienia z urządzeń domowych w sieci lokalnej i pokazuje 3-sekundowy pasek (zob. [powiadomienia](docs/notifications.pl.md)).
   - Deszcz lub śnieg w ciągu 6 godzin: ten sam pasek i wpis pod dzwonkiem, raz na okres opadów, od 7:00 do 23:00.
-- **Listy i skrypty odchudzania** (`tools/debloat`): listy `pm disable-user` dla TCL, do cofnięcia.
+- **Listy i skrypty odchudzania** (`tools/debloat`): listy `pm disable-user` dla TCL, do cofnięcia; skrypty najpierw zapisują stan, a na końcu sprawdzają wynik na telewizorze.
 - **Łatka podglądu kamer** (`patches/protect-tv`): dodaje okienko podglądu i interfejs sterowania do [Protect TV](https://github.com/jezdd/Protect-TV) (przeglądarka UniFi Protect).
 
 ## Szybki start
 
-1. Na telewizorze: włącz opcje programisty i debugowanie przez sieć (ADB). Zapisz adres IP telewizora.
+1. Na telewizorze: włącz opcje programisty i debugowanie przez sieć (ADB). Adres IP telewizora znajdziesz przez `python tools/find-tv.py` (albo w ustawieniach sieci telewizora).
 2. Zbuduj obie aplikacje: zob. [budowanie](docs/build.pl.md).
 3. Zainstaluj i nadaj uprawnienia: `TV=<ip-telewizora>:5555 tools/install.sh`
 4. Na telewizorze naciśnij Home i wybierz **LiteTV Launcher** jako domyślny.
-5. Opcjonalnie: przejrzyj `tools/debloat/tcl-58v6b.txt`, potem `TV=<ip-telewizora>:5555 tools/debloat/debloat.sh`.
+5. Opcjonalnie: przejrzyj `tools/debloat/tcl-58v6b.txt`, zrób podgląd `DRY_RUN=1 TV=<ip-telewizora>:5555 tools/debloat/debloat.sh`, potem uruchom bez `DRY_RUN`. Skrypt najpierw zapisuje stan pakietów w `tools/debloat/backup/` i zgłasza każdy pakiet, który został włączony; `tools/debloat/restore.sh` cofa zmiany.
 
 ## Układ repozytorium
 
@@ -45,7 +45,7 @@ Alert deszczu jest symulowany. Zdjęcia: Pałac Opatów w Oliwie, Diego Delso (C
 | `apps/launcher` | Aplikacja ekranu głównego (`io.github.tslowinski.litetv`), ustawienia w `res/values/config.xml` |
 | `apps/pilot` | Pomocnik pilota (`io.github.tslowinski.litetv.pilot`) |
 | `patches/protect-tv` | Łatka do oryginalnego Protect TV, z opisem pochodzenia |
-| `tools` | Skrypty instalacji i odchudzania (ADB) |
+| `tools` | Skrypty instalacji, odchudzania i wyszukiwania telewizora (ADB) |
 | `docs` | Budowanie, powiadomienia, pochodzenie, [drzewo repozytorium](docs/repository-tree.md) |
 
 ## Weryfikacja

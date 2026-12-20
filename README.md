@@ -27,16 +27,16 @@ The rain alert is simulated. Photos: Oliwa Abbots' Palace by Diego Delso (CC BY-
   - Closes the app you leave for the home screen (force stop), so memory stays free.
   - Receives notifications from home devices on the local network and shows a 3-second ticker (see [notifications](docs/notifications.md)).
   - Rain or snow within 6 hours: the same ticker and an entry under the bell, once per spell, from 7:00 to 23:00.
-- **Debloat lists and scripts** (`tools/debloat`): reversible `pm disable-user` lists for TCL.
+- **Debloat lists and scripts** (`tools/debloat`): reversible `pm disable-user` lists for TCL; the scripts back up the state first and check the result on the TV.
 - **Camera preview patch** (`patches/protect-tv`): adds the preview window and a control interface to [Protect TV](https://github.com/jezdd/Protect-TV) (UniFi Protect viewer).
 
 ## Quick start
 
-1. On the TV: enable developer options and network (ADB) debugging. Note its IP address.
+1. On the TV: enable developer options and network (ADB) debugging. Find its IP address with `python tools/find-tv.py` (or read it in the TV's network settings).
 2. Build both apps: see [build](docs/build.md).
 3. Install and grant permissions: `TV=<tv-ip>:5555 tools/install.sh`
 4. On the TV press Home and choose **LiteTV Launcher** as the default.
-5. Optional: review `tools/debloat/tcl-58v6b.txt`, then `TV=<tv-ip>:5555 tools/debloat/debloat.sh`.
+5. Optional: review `tools/debloat/tcl-58v6b.txt`, preview with `DRY_RUN=1 TV=<tv-ip>:5555 tools/debloat/debloat.sh`, then run it without `DRY_RUN`. It saves the package state in `tools/debloat/backup/` first and reports any package that stayed enabled; `tools/debloat/restore.sh` undoes it.
 
 ## Repository layout
 
@@ -45,7 +45,7 @@ The rain alert is simulated. Photos: Oliwa Abbots' Palace by Diego Delso (CC BY-
 | `apps/launcher` | Home screen app (`io.github.tslowinski.litetv`), settings in `res/values/config.xml` |
 | `apps/pilot` | Remote helper (`io.github.tslowinski.litetv.pilot`) |
 | `patches/protect-tv` | Patch for upstream Protect TV, with provenance |
-| `tools` | Install and debloat scripts (ADB) |
+| `tools` | Install, debloat and TV discovery scripts (ADB) |
 | `docs` | Build, notifications, provenance, [repository tree](docs/repository-tree.md) |
 
 ## Verification

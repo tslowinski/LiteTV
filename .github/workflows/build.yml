@@ -48,5 +48,19 @@ jobs:
           cp -r "$src/build-tools/34.0.0" "$sdk/x-bt/android-14"
           cp "$src/platforms/android-34/android.jar" "$sdk/x-pf/android-34/"
           echo "LITETV_SDK=$(cygpath -m "$sdk")" >> "$GITHUB_ENV"
+      # EN: A pinned Kotlin compiler, checked against JetBrains' published SHA-256 before use.
+      # PL: Przypięta wersja kompilatora Kotlina, sprawdzana przed użyciem z SHA-256 opublikowanym przez JetBrains.
+      - name: Get Kotlin compiler
+        env:
+          KOTLIN_VERSION: 2.1.0
+          KOTLIN_SHA256: b6698d5728ad8f9edcdd01617d638073191d8a03139cc538a391b4e3759ad297
+        run: |
+          set -euo pipefail
+          dir="$(cygpath -u "$RUNNER_TEMP")"
+          curl -fsSL --retry 3 -o "$dir/kotlinc.zip" \
+            "https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN_VERSION/kotlin-compiler-$KOTLIN_VERSION.zip"
+          echo "$KOTLIN_SHA256  $dir/kotlinc.zip" | sha256sum -c -
+          (cd "$dir" && jar xf kotlinc.zip)   # EN: Git Bash has no unzip. PL: Git Bash nie ma unzip.
+          echo "LITETV_KOTLIN=$(cygpath -m "$dir/kotlinc")" >> "$GITHUB_ENV"
       - name: Build
         run: bash "apps/${{ matrix.app }}/build-windows.sh"

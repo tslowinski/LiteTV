@@ -86,10 +86,10 @@ LiteTV/
 │   │   │       └── github/
 │   │   │           └── tslowinski/
 │   │   │               └── litetv/
-│   │   │                   ├── MainActivity.java
-│   │   │                   ├── PhotoDream.java                 # Screensaver / wygaszacz ekranu
-│   │   │                   ├── Wallpapers.java                 # Photo list and download / lista i pobieranie zdjęć
-│   │   │                   └── WeatherView.java
+│   │   │                   ├── MainActivity.kt
+│   │   │                   ├── PhotoDream.kt                 # Screensaver / wygaszacz ekranu
+│   │   │                   ├── Wallpapers.kt                 # Photo list and download / lista i pobieranie zdjęć
+│   │   │                   └── WeatherView.kt
 │   │   └── WALLPAPER-CREDITS.md                          # Photo licences / licencje zdjęć
 │   └── pilot/                                            # Remote helper (accessibility service) / pomocnik pilota (usługa ułatwień dostępu)
 │       ├── AndroidManifest.xml
@@ -108,18 +108,18 @@ LiteTV/
 │                   └── tslowinski/
 │                       └── litetv/
 │                           └── pilot/
-│                               ├── NotificationsActivity.java
-│                               ├── NotifyProvider.java
-│                               ├── NotifyServer.java     # LAN notification receiver / odbiornik powiadomień w LAN
-│                               ├── NotifyStore.java
-│                               ├── PanelActivity.java
-│                               ├── RainWatch.java        # Rain and snow alert / alert deszczu i śniegu
-│                               ├── RecentApps.java
-│                               ├── SidePanel.java        # Shared side menu overlay / wspólne menu boczne
-│                               ├── SleepKeyService.java  # Remote keys, menus, sleep, app closing / przyciski, menu, uśpienie, zamykanie
-│                               ├── SleepState.java
-│                               ├── StopActivity.java
-│                               └── TasksActivity.java
+│                               ├── NotificationsActivity.kt
+│                               ├── NotifyProvider.kt
+│                               ├── NotifyServer.kt     # LAN notification receiver / odbiornik powiadomień w LAN
+│                               ├── NotifyStore.kt
+│                               ├── PanelActivity.kt
+│                               ├── RainWatch.kt        # Rain and snow alert / alert deszczu i śniegu
+│                               ├── RecentApps.kt
+│                               ├── SidePanel.kt        # Shared side menu overlay / wspólne menu boczne
+│                               ├── SleepKeyService.kt  # Remote keys, menus, sleep, app closing / przyciski, menu, uśpienie, zamykanie
+│                               ├── SleepState.kt
+│                               ├── StopActivity.kt
+│                               └── TasksActivity.kt
 ├── CHANGELOG.md                                         # Changes / dziennik zmian
 ├── CHANGELOG.pl.md
 ├── docs/                                                 # Project documentation / dokumentacja projektu
@@ -143,8 +143,9 @@ LiteTV/
 ├── README.pl.md                                          # Polish entry point / dokumentacja startowa po polsku
 └── tools/                                                # ADB scripts / skrypty ADB
     ├── debloat/
-    │   ├── debloat.sh
-    │   ├── restore.sh
+    │   ├── debloat.sh                                    # Back up, disable, verify / kopia, wyłączenie, sprawdzenie
+    │   ├── restore.sh                                    # Re-enable and verify / włączenie i sprawdzenie
     │   └── tcl-58v6b.txt                                 # Packages to disable / pakiety do wyłączenia
+    ├── find-tv.py                                        # Find the TV on the network / szuka telewizora w sieci
     └── install.sh                                        # Install and grant permissions / instalacja i uprawnienia
 ```
