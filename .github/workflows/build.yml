@@ -60,7 +60,7 @@ jobs:
           curl -fsSL --retry 3 -o "$dir/kotlinc.zip" \
             "https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN_VERSION/kotlin-compiler-$KOTLIN_VERSION.zip"
           echo "$KOTLIN_SHA256  $dir/kotlinc.zip" | sha256sum -c -
-          unzip -q "$dir/kotlinc.zip" -d "$dir"
+          (cd "$dir" && jar xf kotlinc.zip)   # EN: Git Bash has no unzip. PL: Git Bash nie ma unzip.
           echo "LITETV_KOTLIN=$(cygpath -m "$dir/kotlinc")" >> "$GITHUB_ENV"
       - name: Build
         run: bash "apps/${{ matrix.app }}/build-windows.sh"
