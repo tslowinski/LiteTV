@@ -4,6 +4,12 @@
 
 Ważniejsze zmiany, od najnowszych. Nie ma jeszcze wydań, więc wpisy są pogrupowane według dat.
 
+## 2026-12-20
+
+### Zmienione
+
+- Obie aplikacje przepisane z Javy na Kotlin, z tym samym działaniem, tekstami i zapisanymi ustawieniami. Budowanie używa przypiętej wersji kompilatora Kotlina i R8; zob. [budowanie](docs/build.pl.md).
+
 ## 2026-12-19
 
 ### Dodane

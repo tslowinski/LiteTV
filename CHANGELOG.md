@@ -4,6 +4,12 @@
 
 Notable changes, newest first. There are no releases yet, so entries are grouped by date.
 
+## 2026-12-20
+
+### Changed
+
+- Both apps are rewritten from Java to Kotlin with the same behaviour, texts and saved settings. The build uses a pinned Kotlin compiler and R8; see [build](docs/build.md).
+
 ## 2026-12-19
 
 ### Added
